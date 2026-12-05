@@ -1,6 +1,6 @@
 /**
  * LUGGYBOY MASTER BACKEND — server.js
- * 100% LOCAL JSON DATABASE (db.json) | TWO-WAY STATION FLOW | PORTER ONBOARDING
+ * 100% LOCAL JSON DATABASE (db.json) | PORTER ACCEPT FLOW | DIGITAL BILLING
  */
 
 const express = require('express');
@@ -50,7 +50,7 @@ function loadDB() {
       };
     }
   } catch (e) {
-    console.error('❌ DB Load Error, using fresh DB:', e.message);
+    console.error('DB Load Error:', e.message);
   }
   const fresh = getDefaultDB();
   saveDB(fresh);
@@ -63,7 +63,7 @@ function saveDB(data = DB) {
   try {
     fs.writeFileSync(DB_FILE, JSON.stringify(data, null, 2));
   } catch (e) {
-    console.error('❌ DB Save Error:', e.message);
+    console.error('DB Save Error:', e.message);
   }
 }
 
@@ -74,7 +74,6 @@ function normalizePhone(raw) {
   return digits;
 }
 
-// Auto-expire pending bookings after 5 minutes
 setInterval(() => {
   const now = Date.now();
   let changed = false;
@@ -104,7 +103,7 @@ app.post('/api/coupon/validate', (req, res) => {
   res.json({ ok: true, off: discount, label: `₹${discount} off applied!` });
 });
 
-/* 2. AUTH — LOGIN + OTP */
+/* 2. AUTH */
 app.post('/api/auth/login', (req, res) => {
   const rawPhone = String(req.body.phone || '').replace(/\D/g, '').slice(-10);
   if (rawPhone.length !== 10) return res.status(400).json({ ok: false, msg: 'Enter valid 10-digit mobile number' });
@@ -112,8 +111,6 @@ app.post('/api/auth/login', (req, res) => {
   const otp = Math.floor(1000 + Math.random() * 9000).toString();
   DB.otps[rawPhone] = { otp, expires: Date.now() + 5 * 60 * 1000 };
   saveDB();
-
-  console.log(`OTP for ${rawPhone}: ${otp}`);
   res.json({ ok: true, msg: 'OTP generated', dev_otp: otp });
 });
 
@@ -139,10 +136,6 @@ app.post('/api/auth/verify', (req, res) => {
 /* 3. PORTER MANAGEMENT & REGISTRATION */
 app.get('/api/porters', (req, res) => {
   res.json({ ok: true, porters: DB.porters });
-});
-
-app.get('/api/porters/active', (req, res) => {
-  res.json({ ok: true, porters: DB.porters.filter(p => p.active) });
 });
 
 app.post('/api/porters/register', (req, res) => {
@@ -190,16 +183,12 @@ app.patch('/api/porters/:id/toggle', (req, res) => {
   const porter = DB.porters.find(p => p.id === req.params.id);
   if (!porter) return res.status(404).json({ ok: false, msg: 'Porter not found' });
 
-  if (typeof req.body.active === 'boolean') {
-    porter.active = req.body.active;
-  } else {
-    porter.active = !porter.active;
-  }
+  porter.active = typeof req.body.active === 'boolean' ? req.body.active : !porter.active;
   saveDB();
   res.json({ ok: true, porter });
 });
 
-/* 4. BOOKING ENGINE (Two-Way Station Flow + Start/Drop OTP) */
+/* 4. BOOKING ENGINE (Creates PENDING booking -> Porter accepts) */
 app.post('/api/booking', (req, res) => {
   const {
     userPhone,
@@ -232,7 +221,7 @@ app.post('/api/booking', (req, res) => {
 
   const activePorters = DB.porters.filter(p => p.active);
   if (!activePorters.length) {
-    return res.status(503).json({ ok: false, msg: 'No active porters right now' });
+    return res.status(503).json({ ok: false, msg: 'No active porters online right now' });
   }
 
   const bId = 'LB' + Math.floor(10000 + Math.random() * 90000);
@@ -262,17 +251,26 @@ app.post('/api/booking', (req, res) => {
     assignedPorter: null,
     startOtp: null,
     dropOtp: null,
+    bill: null,
     createdAt: Date.now()
   };
 
   DB.bookings.push(booking);
   saveDB();
 
-  res.json({ ok: true, booking, activeCount: activePorters.length, porters: activePorters });
+  res.json({ ok: true, booking, activeCount: activePorters.length });
+});
+
+app.get('/api/bookings/pending', (req, res) => {
+  const pending = DB.bookings
+    .filter(b => b.status === 'pending')
+    .sort((a, b) => b.createdAt - a.createdAt);
+  res.json({ ok: true, bookings: pending });
 });
 
 app.post('/api/booking/accept', (req, res) => {
-  const { bookingId, porterId } = req.body;
+  const bookingId = String(req.body.bookingId || '').trim().toUpperCase();
+  const porterId = String(req.body.porterId || '').trim();
   const booking = DB.bookings.find(b => b.bookingId === bookingId);
   const porter = DB.porters.find(p => p.id === porterId);
 
@@ -280,17 +278,12 @@ app.post('/api/booking/accept', (req, res) => {
     return res.status(404).json({ ok: false, msg: 'Booking or porter not found' });
   }
 
-  if (booking.assignedPorter && booking.assignedPorter.id !== porter.id) {
-    return res.status(409).json({ ok: false, msg: 'Another porter already accepted this booking' });
+  if (booking.status !== 'pending' || booking.assignedPorter) {
+    return res.status(409).json({ ok: false, msg: 'Already accepted by another porter' });
   }
 
-  if (!booking.startOtp) {
-    booking.startOtp = Math.floor(1000 + Math.random() * 9000).toString();
-  }
-  if (!booking.dropOtp) {
-    booking.dropOtp = Math.floor(1000 + Math.random() * 9000).toString();
-  }
-
+  booking.startOtp = Math.floor(1000 + Math.random() * 9000).toString();
+  booking.dropOtp  = Math.floor(1000 + Math.random() * 9000).toString();
   booking.status = 'confirmed';
   booking.assignedPorter = {
     id: porter.id,
@@ -304,11 +297,12 @@ app.post('/api/booking/accept', (req, res) => {
   res.json({ ok: true, booking, porter });
 });
 
-/* 5. TRIP LIFECYCLE (Start OTP, Drop OTP, History) */
-app.post('/api/bookings/history', (req, res) => {
-  const phone = String(req.body.phone || '').replace(/\D/g, '').slice(-10);
-  const userBookings = DB.bookings.filter(b => b.customerPhone === phone).reverse();
-  res.json({ ok: true, bookings: userBookings });
+/* 5. TRIP LIFECYCLE + DIGITAL BILL */
+app.post('/api/booking/status', (req, res) => {
+  const bookingId = String(req.body.bookingId || '').trim().toUpperCase();
+  const b = DB.bookings.find(x => x.bookingId === bookingId);
+  if (!b) return res.status(404).json({ ok: false, msg: 'Booking not found' });
+  res.json({ ok: true, booking: b });
 });
 
 app.post('/api/booking/start', (req, res) => {
@@ -337,9 +331,20 @@ app.post('/api/booking/end', (req, res) => {
   b.status = 'completed';
   b.endedAt = Date.now();
   const mins = Math.max(1, Math.ceil((b.endedAt - (b.startedAt || b.createdAt)) / 60000));
+
   b.bill = {
+    invoiceId: 'INV-' + b.bookingId,
+    generatedAt: new Date().toISOString(),
+    station: b.station,
+    route: `${b.pickup} -> ${b.drop}`,
+    trainInfo: b.trainNo ? `Train ${b.trainNo} | Coach ${b.coach || '-'} | Seat ${b.seat || '-'}` : null,
+    porterName: b.assignedPorter ? b.assignedPorter.name : 'Verified Porter',
+    porterBadge: b.assignedPorter ? b.assignedPorter.badgeId : 'LB-IND',
     durationMins: mins,
     baseFare: b.base || 50,
+    distanceFare: b.distCost || 0,
+    luggageFare: b.bagCost || 0,
+    discount: b.discount || 0,
     totalAmount: b.total
   };
 
@@ -352,7 +357,7 @@ app.post('/api/booking/end', (req, res) => {
   }
 
   saveDB();
-  res.json({ ok: true, bill: b.bill, msg: 'Trip Completed' });
+  res.json({ ok: true, bill: b.bill, booking: b, msg: 'Trip Completed & Digital Bill Generated' });
 });
 
 /* 6. PORTER DUTY & ADMIN */
@@ -365,24 +370,27 @@ app.post('/api/porter/duty', (req, res) => {
     return res.status(404).json({ ok: false, msg: 'Porter not registered yet. Use Join Tab first.' });
   }
 
-  const booking = DB.bookings.find(
+  const activeDuty = DB.bookings.find(
     b => b.assignedPorter &&
       String(b.assignedPorter.phone || '').endsWith(phone) &&
       ['confirmed', 'in_progress'].includes(b.status)
   );
 
-  const completedCount = DB.bookings.filter(
-    b => b.assignedPorter &&
-      String(b.assignedPorter.phone || '').endsWith(phone) &&
-      b.status === 'completed'
-  ).length;
+  const pendingRequests = porter.active
+    ? DB.bookings.filter(b => b.status === 'pending').sort((a, b) => b.createdAt - a.createdAt)
+    : [];
+
+  const completedTrips = DB.bookings
+    .filter(b => b.assignedPorter && String(b.assignedPorter.phone || '').endsWith(phone) && b.status === 'completed')
+    .slice(-5)
+    .reverse();
 
   res.json({
     ok: true,
     porter,
-    booking: booking || null,
-    completedCount,
-    msg: booking ? 'Active duty found' : 'No active duty right now'
+    booking: activeDuty || null,
+    pendingRequests,
+    completedTrips
   });
 });
 
