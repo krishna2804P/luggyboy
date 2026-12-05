@@ -3,34 +3,31 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Luggy Boy — Smart Porter Booking</title>
+  <title>Luggy Boy — Station Porter Booking</title>
   <meta name="theme-color" content="#FACC15" />
   <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     :root {
       --bg: #0B0D12;
       --card: #141821;
       --card-2: #1C2230;
       --yellow: #FACC15;
-      --yellow-dark: #EAB308;
       --text: #F8FAFC;
       --muted: #94A3B8;
       --green: #22C55E;
-      --red: #EF4444;
       --border: #262E3F;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 40px; }
 
-    /* Screen Switching (Bug-Free) */
     .screen { display: none; }
     .screen.active { display: block; }
     #s-login.active { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; }
 
-    /* Navbar */
     .nav {
-      position: sticky; top: 0; z-index: 50;
+      position: sticky; top: 0; z-index: 500;
       background: rgba(11, 13, 18, 0.95); backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border);
       padding: 12px 16px; display: flex; align-items: center; justify-content: space-between;
@@ -43,43 +40,53 @@
       background: var(--card-2); color: var(--text); border: 1px solid var(--border);
       padding: 6px 10px; border-radius: 8px; font-size: 0.8rem; font-weight: 600; cursor: pointer;
     }
-    .btn-install {
-      background: var(--yellow); color: #000; border: none; display: none;
-    }
+    .btn-install { background: var(--yellow); color: #000; border: none; display: none; }
 
-    /* Container & Cards */
-    .container { max-width: 480px; margin: 0 auto; padding: 16px; }
+    .container { max-width: 520px; margin: 0 auto; padding: 16px; }
     .card {
       background: var(--card); border: 1px solid var(--border);
       border-radius: 16px; padding: 18px; margin-bottom: 16px;
     }
     .card-title { font-size: 1.05rem; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; }
 
-    /* Form Controls */
-    label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 6px; margin-top: 12px; font-weight: 600; }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; margin-top: 12px; font-weight: 600; }
     input, select {
       width: 100%; background: var(--card-2); color: var(--text);
       border: 1px solid var(--border); border-radius: 10px;
-      padding: 12px; font-size: 0.95rem; outline: none;
+      padding: 11px 12px; font-size: 0.92rem; outline: none;
     }
     input:focus, select:focus { border-color: var(--yellow); }
 
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .grid-3 { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; }
 
-    /* Mode Tabs */
     .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; background: var(--card-2); padding: 4px; border-radius: 12px; margin-bottom: 12px; }
     .tab-btn {
-      background: transparent; color: var(--muted); border: none; padding: 10px;
-      border-radius: 9px; font-weight: 700; font-size: 0.85rem; cursor: pointer;
+      background: transparent; color: var(--muted); border: none; padding: 10px 8px;
+      border-radius: 9px; font-weight: 700; font-size: 0.8rem; cursor: pointer;
     }
     .tab-btn.active { background: var(--yellow); color: #000; }
 
-    /* Buttons */
+    .input-with-btn { display: flex; gap: 8px; }
+    .input-with-btn button {
+      margin-top: 0; width: auto; padding: 0 12px; border-radius: 10px;
+      background: var(--card-2); color: var(--yellow); border: 1px solid var(--border);
+      font-weight: 700; font-size: 0.8rem; cursor: pointer; white-space: nowrap;
+    }
+
+    #station-map {
+      width: 100%; height: 220px; border-radius: 12px;
+      border: 1px solid var(--border); margin-top: 12px; overflow: hidden; z-index: 1;
+    }
+    .map-meta {
+      display: flex; justify-content: space-between; font-size: 0.76rem; color: var(--muted);
+      margin-top: 6px;
+    }
+
     .btn-full {
       width: 100%; background: var(--yellow); color: #000; border: none;
-      padding: 14px; border-radius: 12px; font-size: 1rem; font-weight: 800;
-      cursor: pointer; margin-top: 16px; transition: 0.15s;
+      padding: 14px; border-radius: 12px; font-size: 0.98rem; font-weight: 800;
+      cursor: pointer; margin-top: 14px; transition: 0.15s;
     }
     .btn-full:active { transform: scale(0.98); }
     .btn-full:disabled { opacity: 0.6; cursor: not-allowed; }
@@ -87,22 +94,18 @@
     .btn-whatsapp { background: #25D366; color: #000; }
     .btn-outline { background: transparent; color: var(--yellow); border: 1px solid var(--yellow); }
 
-    /* OTP Boxes */
     .otp-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 14px 0; }
     .otp-box { text-align: center; font-size: 1.4rem; font-weight: 800; padding: 12px 0; }
 
-    /* Fare Box */
     .fare-box { background: #10141D; border: 1px dashed var(--yellow); border-radius: 12px; padding: 14px; margin-top: 14px; }
-    .fare-row { display: flex; justify-content: space-between; font-size: 0.88rem; color: var(--muted); margin-bottom: 6px; }
-    .fare-total { display: flex; justify-content: space-between; font-size: 1.15rem; font-weight: 800; color: var(--yellow); border-top: 1px solid var(--border); padding-top: 8px; margin-top: 6px; }
+    .fare-row { display: flex; justify-content: space-between; font-size: 0.86rem; color: var(--muted); margin-bottom: 6px; }
+    .fare-total { display: flex; justify-content: space-between; font-size: 1.12rem; font-weight: 800; color: var(--yellow); border-top: 1px solid var(--border); padding-top: 8px; margin-top: 6px; }
 
-    /* Coupon Row */
     .coupon-row { display: flex; gap: 8px; margin-top: 12px; }
     .coupon-row input { text-transform: uppercase; }
     .coupon-row button { width: auto; margin-top: 0; padding: 0 16px; white-space: nowrap; }
 
-    /* Active Booking / OTP Security Badges */
-    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; }
     .badge-y { background: rgba(250, 204, 21, 0.15); color: var(--yellow); }
     .badge-g { background: rgba(34, 197, 94, 0.15); color: var(--green); }
 
@@ -117,11 +120,10 @@
 
     .porter-box { display: flex; align-items: center; gap: 12px; background: var(--card-2); padding: 12px; border-radius: 12px; margin-top: 10px; }
     .porter-avatar {
-      width: 48px; height: 48px; border-radius: 50%; background: var(--yellow); color: #000;
-      display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 1.2rem; flex-shrink: 0;
+      width: 46px; height: 46px; border-radius: 50%; background: var(--yellow); color: #000;
+      display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 1.1rem; flex-shrink: 0;
     }
 
-    /* Toast */
     #toast {
       position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
       background: #1E293B; color: #fff; padding: 12px 18px; border-radius: 10px;
@@ -132,12 +134,12 @@
 </head>
 <body>
 
-<!-- ==================== LOGIN SCREEN ==================== -->
+<!-- LOGIN SCREEN -->
 <div id="s-login" class="screen active">
   <div class="card" style="width:100%; max-width:400px;">
     <div style="text-align:center; margin-bottom:18px;">
       <div class="brand" style="font-size:1.8rem;">LUGGY <span>BOY</span></div>
-      <p style="color:var(--muted); font-size:0.85rem; margin-top:4px;" data-i18n="tagline">Fixed-Price Smart Porter Service</p>
+      <p style="color:var(--muted); font-size:0.84rem; margin-top:4px;" data-i18n="tagline">Parking/Gate ↔ Platform Porter Service</p>
     </div>
 
     <div id="ls1">
@@ -148,7 +150,7 @@
 
     <div id="ls2" style="display:none;">
       <p style="font-size:0.85rem; color:var(--muted); text-align:center;">
-        OTP sent to <strong id="otp-phone-lbl" style="color:var(--yellow);"></strong>
+        OTP for <strong id="otp-phone-lbl" style="color:var(--yellow);"></strong>
       </p>
       <div class="otp-row">
         <input class="otp-box" id="o1" maxlength="1" inputmode="numeric" />
@@ -162,7 +164,7 @@
   </div>
 </div>
 
-<!-- ==================== MAIN APP SCREEN ==================== -->
+<!-- MAIN APP SCREEN -->
 <div id="s-main" class="screen">
   <div class="nav">
     <div class="brand">LUGGY <span>BOY</span></div>
@@ -174,141 +176,133 @@
   </div>
 
   <div class="container">
-    <!-- BOOKING FORM -->
     <div id="view-book" class="card">
       <div class="card-title">
-        <span data-i18n="book_porter">🎒 Book Verified Porter</span>
-        <span class="badge badge-y" data-i18n="no_bargain">Fixed Price</span>
+        <span data-i18n="book_porter">🎒 Station Porter Booking</span>
+        <span class="badge badge-y" data-i18n="no_bargain">Fixed Fare</span>
       </div>
 
-      <!-- Instant vs Pre-Book Toggle -->
+      <!-- TWO-WAY STATION DIRECTION TOGGLE -->
       <div class="tabs">
-        <button class="tab-btn active" id="tab-prebook" onclick="setMode('prebook')" data-i18n="mode_prebook">🚆 Pre-Book (Train)</button>
-        <button class="tab-btn" id="tab-instant" onclick="setMode('instant')" data-i18n="mode_instant">⚡ Instant (At Station)</button>
+        <button class="tab-btn active" id="dir-to-platform" onclick="setDirection('to_platform')" data-i18n="dir_to_plat">🅿️ Parking / Gate → Platform</button>
+        <button class="tab-btn" id="dir-to-gate" onclick="setDirection('to_gate')" data-i18n="dir_to_gate">🚆 Platform → Parking / Gate</button>
       </div>
 
       <label data-i18n="station_lbl">Station / Bus Stand</label>
-      <select id="b-station">
-        <option value="Indore Junction (INDB)">Indore Junction (INDB)</option>
-        <option value="Sarwate Bus Stand, Indore">Sarwate Bus Stand, Indore</option>
-        <option value="AICTSL Bus Stand, Indore">AICTSL Bus Stand, Indore</option>
-        <option value="Gwalior Junction (GWL)">Gwalior Junction (GWL)</option>
-        <option value="Ujjain Junction (UJN)">Ujjain Junction (UJN)</option>
-        <option value="Bhopal Junction (BPL)">Bhopal Junction (BPL)</option>
+      <select id="b-station" onchange="focusStation()">
+        <option value="Indore Junction (INDB)" data-lat="22.7179" data-lng="75.8686">Indore Junction (INDB)</option>
+        <option value="Sarwate Bus Stand, Indore" data-lat="22.7135" data-lng="75.8712">Sarwate Bus Stand, Indore</option>
+        <option value="Gwalior Junction (GWL)" data-lat="26.2136" data-lng="78.1795">Gwalior Junction (GWL)</option>
+        <option value="Ujjain Junction (UJN)" data-lat="23.1828" data-lng="75.7885">Ujjain Junction (UJN)</option>
+        <option value="Bhopal Junction (BPL)" data-lat="23.2689" data-lng="77.4126">Bhopal Junction (BPL)</option>
       </select>
 
-      <!-- FEATURE 1: TRAIN NUMBER, COACH & SEAT -->
-      <div id="train-fields">
-        <div class="grid-3">
-          <div>
-            <label data-i18n="train_no">Train No.</label>
-            <input type="text" id="b-train" placeholder="e.g. 12961" maxlength="10" />
-          </div>
-          <div>
-            <label data-i18n="coach">Coach</label>
-            <input type="text" id="b-coach" placeholder="B2 / S4" maxlength="6" style="text-transform:uppercase;" />
-          </div>
-          <div>
-            <label data-i18n="seat">Seat No.</label>
-            <input type="text" id="b-seat" placeholder="32" maxlength="5" />
-          </div>
+      <div class="grid-3">
+        <div>
+          <label data-i18n="train_no">Train No.</label>
+          <input type="text" id="b-train" placeholder="12961" maxlength="10" />
         </div>
+        <div>
+          <label data-i18n="coach">Coach</label>
+          <input type="text" id="b-coach" placeholder="B2 / S4" maxlength="6" style="text-transform:uppercase;" />
+        </div>
+        <div>
+          <label data-i18n="seat">Seat No.</label>
+          <input type="text" id="b-seat" placeholder="32" maxlength="5" />
+        </div>
+      </div>
+
+      <label data-i18n="pickup">Pickup Point (Station Premises)</label>
+      <div class="input-with-btn">
+        <input type="text" id="b-pickup" value="Main Parking / Gate 1" />
+        <button type="button" onclick="useGPSPickup()">📡 GPS</button>
+      </div>
+
+      <label data-i18n="drop">Drop Point (Station Premises)</label>
+      <input type="text" id="b-drop" value="Platform 1" />
+
+      <!-- FREE LEAFLET MAP -->
+      <div id="station-map"></div>
+      <div class="map-meta">
+        <span id="map-tip">Tap map to set Drop pin</span>
+        <span>Distance: <strong id="map-km-lbl" style="color:var(--yellow);">0.50 km</strong></span>
       </div>
 
       <div class="grid-2">
         <div>
-          <label data-i18n="pickup">Pickup Point</label>
-          <input type="text" id="b-pickup" value="Platform 1" />
-        </div>
-        <div>
-          <label data-i18n="drop">Drop Point</label>
-          <input type="text" id="b-drop" value="Main Exit / Auto Stand" />
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <div>
-          <label data-i18n="bags">Total Bags (₹10/bag)</label>
+          <label data-i18n="bags">Bags (₹10/bag)</label>
           <input type="number" id="b-bags" value="2" min="1" max="15" oninput="calcFare()" />
         </div>
         <div>
-          <label data-i18n="dist">Distance in km (₹20/km)</label>
-          <input type="number" id="b-km" value="0.5" min="0.2" max="5" step="0.1" oninput="calcFare()" />
+          <label data-i18n="dist">Distance km (₹20/km)</label>
+          <input type="number" id="b-km" value="0.5" min="0.1" max="5" step="0.05" oninput="calcFare()" />
         </div>
       </div>
 
-      <!-- Coupon -->
       <div class="coupon-row">
-        <input type="text" id="b-coupon" placeholder="Coupon Code (Try FIRST50)" />
+        <input type="text" id="b-coupon" placeholder="Coupon (Try FIRST50)" />
         <button class="btn-full" onclick="applyCoupon()">APPLY</button>
       </div>
 
-      <!-- Live Fare Breakdown -->
       <div class="fare-box">
         <div class="fare-row"><span data-i18n="base_fare">Base Fare</span><span>₹50</span></div>
         <div class="fare-row"><span data-i18n="bags_fare">Luggage Charge</span><span id="f-bags">₹20</span></div>
         <div class="fare-row"><span data-i18n="dist_fare">Distance Charge</span><span id="f-dist">₹10</span></div>
-        <div class="fare-row" id="f-disc-row" style="display:none; color:var(--green);"><span>Coupon (FIRST50)</span><span id="f-disc">-₹50</span></div>
+        <div class="fare-row" id="f-disc-row" style="display:none; color:var(--green);"><span>Discount</span><span id="f-disc">-₹30</span></div>
         <div class="fare-total"><span data-i18n="total_fare">Total Fixed Fare</span><span id="f-total">₹80</span></div>
       </div>
 
-      <button class="btn-full" onclick="createBooking()" data-i18n="confirm_book">CONFIRM PORTER BOOKING →</button>
+      <button class="btn-full" id="btn-book" onclick="createBooking()" data-i18n="confirm_book">CONFIRM PORTER BOOKING →</button>
     </div>
 
-    <!-- ACTIVE BOOKING VIEW (FEATURES 2, 3, 4) -->
+    <!-- ACTIVE BOOKING VIEW -->
     <div id="view-active" class="card" style="display:none;">
       <div class="card-title">
-        <span>✅ Booking #<span id="act-id"></span></span>
+        <span>Booking #<span id="act-id"></span></span>
         <span class="badge badge-y" id="act-status">PORTER ASSIGNED</span>
       </div>
 
       <div id="act-route" style="font-size:0.88rem; color:var(--muted); line-height:1.5;"></div>
 
-      <!-- Verified Porter Card -->
       <div class="porter-box">
-        <div class="porter-avatar">RK</div>
+        <div class="porter-avatar" id="p-avatar">RK</div>
         <div style="flex:1;">
-          <div style="font-weight:700;" id="p-name">Ramesh Kumar</div>
-          <div style="font-size:0.8rem; color:var(--muted);" id="p-meta">Badge #LB-IND-104 • ⭐ 4.9 • Verified</div>
+          <div style="font-weight:700;" id="p-name">Ravi Kumar</div>
+          <div style="font-size:0.8rem; color:var(--muted);" id="p-meta">Badge #LB-IND-101 • ⭐ 4.9 • Verified</div>
         </div>
         <a id="p-call" href="tel:+916267293870" class="btn-sm" style="text-decoration:none;">📞 Call</a>
       </div>
 
-      <!-- FEATURE 4: WHATSAPP SAFETY SHARE -->
       <button class="btn-full btn-whatsapp" style="margin-top:12px; padding:11px; font-size:0.9rem;" onclick="shareOnWhatsApp()">
         🛡️ Share Porter Details on WhatsApp
       </button>
 
-      <!-- FEATURE 2: START OTP & DROP OTP (DOUBLE SECURITY) -->
       <div id="box-start-otp" class="otp-card highlight">
         <div style="font-size:0.8rem; color:var(--muted); font-weight:700;">STEP 1: SHARE START OTP WITH PORTER</div>
         <div class="otp-code" id="disp-start-otp">----</div>
-        <div style="font-size:0.75rem; color:var(--muted);">Porter starts carrying luggage only after verifying this OTP.</div>
         <div class="otp-verify-row">
-          <input type="tel" id="in-start-otp" maxlength="4" placeholder="Enter Start OTP to verify" inputmode="numeric" />
+          <input type="tel" id="in-start-otp" maxlength="4" placeholder="Enter Start OTP" inputmode="numeric" />
           <button class="btn-full" onclick="verifyStartOTP()">VERIFY</button>
         </div>
       </div>
 
       <div id="box-drop-otp" class="otp-card" style="display:none;">
-        <div style="font-size:0.8rem; color:var(--green); font-weight:700;">STEP 2: SHARE DROP OTP AFTER REACHING EXIT</div>
+        <div style="font-size:0.8rem; color:var(--green); font-weight:700;">STEP 2: SHARE DROP OTP AT DESTINATION</div>
         <div class="otp-code" id="disp-drop-otp">----</div>
-        <div style="font-size:0.75rem; color:var(--muted);">Share only when all bags are safely delivered at your drop point.</div>
         <div class="otp-verify-row">
-          <input type="tel" id="in-drop-otp" maxlength="4" placeholder="Enter Drop OTP to complete" inputmode="numeric" />
+          <input type="tel" id="in-drop-otp" maxlength="4" placeholder="Enter Drop OTP" inputmode="numeric" />
           <button class="btn-full btn-green" onclick="verifyDropOTP()">COMPLETE</button>
         </div>
       </div>
 
-      <!-- FEATURE 3: DIRECT UPI PAYMENT (ZERO GATEWAY FEE) -->
       <div id="box-pay" class="otp-card highlight" style="display:none;">
-        <div style="font-size:0.9rem; font-weight:700; color:var(--green);">🎉 Luggage Delivered Safely!</div>
+        <div style="font-size:0.9rem; font-weight:700; color:var(--green);">Luggage Delivered Safely</div>
         <div style="font-size:1.4rem; font-weight:900; color:var(--yellow); margin:8px 0;">Pay ₹<span id="pay-amt">0</span></div>
         <a id="upi-link" href="#" class="btn-full" style="display:block; text-decoration:none; text-align:center;">
           💳 PAY VIA UPI (GPay / PhonePe / Paytm)
         </a>
         <button class="btn-full btn-outline" style="margin-top:8px; padding:10px; font-size:0.85rem;" onclick="finishBooking()">
-          ✓ Done / Book Another Porter
+          ✓ Done / Book Another
         </button>
       </div>
     </div>
@@ -317,37 +311,44 @@
 
 <div id="toast"></div>
 
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-  // ================== CONFIG (APNA UPI ID YAHAN CHANGE KARO) ==================
-  const MERCHANT_UPI_ID = "luggyboy@upi"; // <-- Apna asli UPI ID yahan daalo
+  const MERCHANT_UPI_ID = "luggyboy@upi";
   const MERCHANT_NAME = "Luggy Boy";
-  const API_BASE = ""; // Same domain (Render) ke liye khali chhodo
+  const API_BASE = "/api";
 
   let currentLang = "en";
-  let bookingMode = "prebook";
+  let directionMode = "to_platform";
   let appliedCoupon = "";
+  let couponOff = 0;
   let activeBooking = null;
   let deferredPrompt = null;
 
-  // ================== BILINGUAL DICTIONARY ==================
+  let leafMap = null;
+  let pickupMarker = null;
+  let dropMarker = null;
+  let routePolyline = null;
+  let pickupCoords = { lat: 22.7179, lng: 75.8686 };
+  let dropCoords = { lat: 22.7195, lng: 75.8705 };
+
   const I18N = {
     en: {
-      tagline: "Fixed-Price Smart Porter Service",
+      tagline: "Parking/Gate ↔ Platform Porter Service",
       enter_phone: "Mobile Number (10 digits)",
       send_otp: "GET OTP →",
       verify_enter: "VERIFY & ENTER →",
-      book_porter: "🎒 Book Verified Porter",
-      no_bargain: "Fixed Price",
-      mode_prebook: "🚆 Pre-Book (Train)",
-      mode_instant: "⚡ Instant (At Station)",
+      book_porter: "🎒 Station Porter Booking",
+      no_bargain: "Fixed Fare",
+      dir_to_plat: "🅿️ Parking / Gate → Platform",
+      dir_to_gate: "🚆 Platform → Parking / Gate",
       station_lbl: "Station / Bus Stand",
       train_no: "Train No.",
       coach: "Coach",
       seat: "Seat No.",
-      pickup: "Pickup Point",
-      drop: "Drop Point",
-      bags: "Total Bags (₹10/bag)",
-      dist: "Distance in km (₹20/km)",
+      pickup: "Pickup Point (Station Premises)",
+      drop: "Drop Point (Station Premises)",
+      bags: "Bags (₹10/bag)",
+      dist: "Distance km (₹20/km)",
       base_fare: "Base Fare",
       bags_fare: "Luggage Charge",
       dist_fare: "Distance Charge",
@@ -355,22 +356,22 @@
       confirm_book: "CONFIRM PORTER BOOKING →"
     },
     hi: {
-      tagline: "फिक्स प्राइस स्मार्ट कुली सेवा",
+      tagline: "पार्किंग/गेट ↔ प्लेटफॉर्म कुली सेवा",
       enter_phone: "मोबाइल नंबर (10 अंक)",
       send_otp: "OTP प्राप्त करें →",
       verify_enter: "वेरीफाई करें →",
-      book_porter: "🎒 वेरीफाइड कुली बुक करें",
+      book_porter: "🎒 स्टेशन कुली बुकिंग",
       no_bargain: "फिक्स रेट",
-      mode_prebook: "🚆 पहले बुक करें (ट्रेन)",
-      mode_instant: "⚡ तुरंत बुकिंग (स्टेशन पर)",
+      dir_to_plat: "🅿️ पार्किंग / गेट → प्लेटफॉर्म",
+      dir_to_gate: "🚆 प्लेटफॉर्म → पार्किंग / गेट",
       station_lbl: "स्टेशन / बस स्टैंड",
       train_no: "ट्रेन नंबर",
       coach: "कोच",
       seat: "सीट नंबर",
-      pickup: "पिकअप पॉइंट",
-      drop: "ड्रॉप पॉइंट",
-      bags: "कुल बैग (₹10/बैग)",
-      dist: "दूरी km में (₹20/km)",
+      pickup: "पिकअप पॉइंट (स्टेशन परिसर)",
+      drop: "ड्रॉप पॉइंट (स्टेशन परिसर)",
+      bags: "बैग (₹10/बैग)",
+      dist: "दूरी km (₹20/km)",
       base_fare: "बेस चार्ज",
       bags_fare: "बैग चार्ज",
       dist_fare: "दूरी चार्ज",
@@ -383,12 +384,11 @@
     currentLang = currentLang === "en" ? "hi" : "en";
     document.getElementById("btn-lang").textContent = currentLang === "en" ? "हिन्दी" : "EN";
     document.querySelectorAll("[data-i18n]").forEach(el => {
-      const key = el.getAttribute("data-i18n");
-      if (I18N[currentLang][key]) el.textContent = I18N[currentLang][key];
+      const k = el.getAttribute("data-i18n");
+      if (I18N[currentLang][k]) el.textContent = I18N[currentLang][k];
     });
   }
 
-  // ================== TOAST & SCREEN SWITCH ==================
   function toast(msg) {
     const t = document.getElementById("toast");
     t.textContent = msg;
@@ -400,10 +400,15 @@
   function goS(id) {
     document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
     document.getElementById(id).classList.add("active");
+    if (id === "s-main") {
+      setTimeout(() => {
+        initStationMap();
+        if (leafMap) leafMap.invalidateSize();
+      }, 120);
+    }
     window.scrollTo(0, 0);
   }
 
-  // ================== OTP INPUT AUTO-FOCUS ==================
   const otpIds = ["o1", "o2", "o3", "o4"];
   otpIds.forEach((id, idx) => {
     const el = document.getElementById(id);
@@ -416,7 +421,6 @@
     });
   });
 
-  // ================== AUTH (WITH OFFLINE/DEMO FALLBACK) ==================
   async function api(path, opts = {}) {
     const res = await fetch(API_BASE + path, {
       headers: { "Content-Type": "application/json" },
@@ -427,29 +431,34 @@
 
   async function sendOTP() {
     const phone = document.getElementById("ph-in").value.trim();
-    if (!/^\d{10}$/.test(phone)) { toast("⚠️ 10-digit valid number daalo"); return; }
+    if (!/^\d{10}$/.test(phone)) { toast("Enter valid 10-digit mobile number"); return; }
 
     const btn = document.getElementById("btn-send-otp");
     btn.disabled = true; btn.textContent = "Sending...";
 
     try {
-      const r = await api("/auth/send", { method: "POST", body: JSON.stringify({ phone }) });
-      toast(r.otp ? `✅ Demo OTP: ${r.otp}` : "✅ OTP sent!");
+      const r = await api("/auth/login", { method: "POST", body: JSON.stringify({ phone }) });
+      if (r.ok && r.dev_otp) {
+        toast("Demo OTP: " + r.dev_otp);
+        otpIds.forEach((id, i) => { document.getElementById(id).value = r.dev_otp[i] || ""; });
+      } else {
+        toast(r.msg || "OTP generated");
+      }
     } catch {
-      toast("✅ Demo Mode Active — Enter OTP: 1234");
+      toast("Offline Demo Mode — OTP: 1234");
+      ["1", "2", "3", "4"].forEach((d, i) => { document.getElementById(otpIds[i]).value = d; });
     }
 
     btn.disabled = false; btn.textContent = I18N[currentLang].send_otp;
     document.getElementById("otp-phone-lbl").textContent = "+91 " + phone;
     document.getElementById("ls1").style.display = "none";
     document.getElementById("ls2").style.display = "block";
-    document.getElementById("o1").focus();
   }
 
   async function verifyOTP() {
     const otp = otpIds.map(id => document.getElementById(id).value).join("");
     const phone = document.getElementById("ph-in").value.trim();
-    if (otp.length !== 4) { toast("⚠️ 4-digit OTP pura daalo"); return; }
+    if (otp.length !== 4) { toast("Enter 4-digit OTP"); return; }
 
     const btn = document.getElementById("btn-verify-otp");
     btn.disabled = true; btn.textContent = "Verifying...";
@@ -458,10 +467,10 @@
     try {
       const r = await api("/auth/verify", { method: "POST", body: JSON.stringify({ phone, otp }) });
       if (r.ok) ok = true;
-      else toast("❌ " + (r.msg || "Wrong OTP"));
+      else toast(r.msg || "Wrong OTP");
     } catch {
       if (otp === "1234") ok = true;
-      else toast("❌ Demo mode mein OTP 1234 daalo");
+      else toast("Enter OTP 1234 in offline mode");
     }
 
     btn.disabled = false; btn.textContent = I18N[currentLang].verify_enter;
@@ -469,7 +478,6 @@
     if (ok) {
       localStorage.setItem("lb_user", JSON.stringify({ phone }));
       document.getElementById("nav-user").textContent = "👤 +91" + phone.slice(-4);
-      toast("✅ Logged in!");
       goS("s-main");
     }
   }
@@ -485,23 +493,108 @@
     goS("s-login");
   }
 
-  // ================== BOOKING & FARE LOGIC ==================
-  function setMode(mode) {
-    bookingMode = mode;
-    document.getElementById("tab-prebook").classList.toggle("active", mode === "prebook");
-    document.getElementById("tab-instant").classList.toggle("active", mode === "instant");
-    document.getElementById("train-fields").style.display = mode === "prebook" ? "block" : "none";
+  function setDirection(mode) {
+    directionMode = mode;
+    document.getElementById("dir-to-platform").classList.toggle("active", mode === "to_platform");
+    document.getElementById("dir-to-gate").classList.toggle("active", mode === "to_gate");
+
+    if (mode === "to_platform") {
+      document.getElementById("b-pickup").value = "Main Parking / Gate 1";
+      document.getElementById("b-drop").value = "Platform 1";
+    } else {
+      document.getElementById("b-pickup").value = "Platform 1";
+      document.getElementById("b-drop").value = "Main Parking / Gate 1";
+    }
+  }
+
+  function calcDistanceKm(a, b) {
+    const R = 6371;
+    const dLat = (b.lat - a.lat) * Math.PI / 180;
+    const dLng = (b.lng - a.lng) * Math.PI / 180;
+    const x = Math.sin(dLat / 2) ** 2 +
+      Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) *
+      Math.sin(dLng / 2) ** 2;
+    const raw = R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+    return Math.max(0.2, Math.min(3.5, Number((raw || 0.5).toFixed(2))));
+  }
+
+  function updateMapOverlay() {
+    if (!leafMap) return;
+    if (pickupMarker) pickupMarker.setLatLng([pickupCoords.lat, pickupCoords.lng]);
+    if (dropMarker) dropMarker.setLatLng([dropCoords.lat, dropCoords.lng]);
+    if (routePolyline) {
+      routePolyline.setLatLngs([[pickupCoords.lat, pickupCoords.lng], [dropCoords.lat, dropCoords.lng]]);
+    }
+    const km = calcDistanceKm(pickupCoords, dropCoords);
+    document.getElementById("b-km").value = km;
+    document.getElementById("map-km-lbl").textContent = km.toFixed(2) + " km";
+    calcFare();
+  }
+
+  function initStationMap() {
+    if (leafMap || !window.L) return;
+    leafMap = L.map("station-map").setView([pickupCoords.lat, pickupCoords.lng], 16);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap"
+    }).addTo(leafMap);
+
+    pickupMarker = L.circleMarker([pickupCoords.lat, pickupCoords.lng], {
+      radius: 8, color: "#000", weight: 2, fillColor: "#22C55E", fillOpacity: 1
+    }).addTo(leafMap).bindPopup("Pickup");
+
+    dropMarker = L.circleMarker([dropCoords.lat, dropCoords.lng], {
+      radius: 8, color: "#000", weight: 2, fillColor: "#FACC15", fillOpacity: 1
+    }).addTo(leafMap).bindPopup("Drop");
+
+    routePolyline = L.polyline([[pickupCoords.lat, pickupCoords.lng], [dropCoords.lat, dropCoords.lng]], {
+      color: "#FACC15", weight: 3, dashArray: "5, 6"
+    }).addTo(leafMap);
+
+    leafMap.on("click", (e) => {
+      dropCoords = { lat: e.latlng.lat, lng: e.latlng.lng };
+      document.getElementById("b-drop").value = `Pinned Point (${e.latlng.lat.toFixed(4)}, ${e.latlng.lng.toFixed(4)})`;
+      updateMapOverlay();
+      toast("Drop pin updated on map");
+    });
+  }
+
+  function focusStation() {
+    const sel = document.getElementById("b-station");
+    const opt = sel.options[sel.selectedIndex];
+    const lat = parseFloat(opt.getAttribute("data-lat"));
+    const lng = parseFloat(opt.getAttribute("data-lng"));
+    if (!isNaN(lat) && !isNaN(lng)) {
+      pickupCoords = { lat, lng };
+      dropCoords = { lat: lat + 0.0016, lng: lng + 0.0018 };
+      if (leafMap) leafMap.setView([lat, lng], 16);
+      updateMapOverlay();
+    }
+  }
+
+  function useGPSPickup() {
+    if (!navigator.geolocation) { toast("GPS not supported"); return; }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        pickupCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        document.getElementById("b-pickup").value = `GPS Pickup (${pickupCoords.lat.toFixed(4)}, ${pickupCoords.lng.toFixed(4)})`;
+        if (leafMap) leafMap.setView([pickupCoords.lat, pickupCoords.lng], 16);
+        updateMapOverlay();
+        toast("GPS pickup pinned");
+      },
+      () => toast("Could not fetch GPS location")
+    );
   }
 
   function getFareDetails() {
-    const bags = Math.max(1, parseInt(document.getElementById("b-bags").value) || 1);
-    const km = Math.max(0.2, parseFloat(document.getElementById("b-km").value) || 0.5);
+    const bags = Math.max(1, parseInt(document.getElementById("b-bags").value, 10) || 1);
+    const km = Math.max(0.1, parseFloat(document.getElementById("b-km").value) || 0.5);
     const base = 50;
     const bagsCost = bags * 10;
     const distCost = Math.round(km * 20);
     const subtotal = base + bagsCost + distCost;
-    const discount = appliedCoupon === "FIRST50" ? Math.min(50, Math.round(subtotal * 0.9)) : 0;
-    const total = Math.max(0, subtotal - discount);
+    const discount = appliedCoupon ? Math.min(couponOff, subtotal) : 0;
+    const total = Math.max(30, subtotal - discount);
+    document.getElementById("map-km-lbl").textContent = km.toFixed(2) + " km";
     return { bags, km, base, bagsCost, distCost, subtotal, discount, total };
   }
 
@@ -514,14 +607,27 @@
     document.getElementById("f-total").textContent = "₹" + f.total;
   }
 
-  function applyCoupon() {
+  async function applyCoupon() {
     const code = document.getElementById("b-coupon").value.trim().toUpperCase();
-    if (code === "FIRST50") {
-      appliedCoupon = "FIRST50";
-      toast("🎉 FIRST50 applied! Up to ₹50 OFF");
-    } else {
-      appliedCoupon = "";
-      toast("⚠️ Invalid coupon (Try FIRST50)");
+    if (!code) { toast("Enter a coupon code"); return; }
+    try {
+      const r = await api("/coupon/validate", { method: "POST", body: JSON.stringify({ code }) });
+      if (r.ok) {
+        appliedCoupon = code;
+        couponOff = r.off || 30;
+        toast(r.label || "Coupon applied");
+      } else {
+        appliedCoupon = ""; couponOff = 0;
+        toast(r.msg || "Invalid coupon");
+      }
+    } catch {
+      if (code === "FIRST50") {
+        appliedCoupon = "FIRST50"; couponOff = 30;
+        toast("₹30 off applied (FIRST50)");
+      } else {
+        appliedCoupon = ""; couponOff = 0;
+        toast("Invalid coupon");
+      }
     }
     calcFare();
   }
@@ -530,44 +636,45 @@
     return String(Math.floor(1000 + Math.random() * 9000));
   }
 
-async function createBooking() {
+  async function createBooking() {
     const station = document.getElementById("b-station").value;
-    const pickup = document.getElementById("b-pickup").value.trim() || "Platform 1";
-    const drop = document.getElementById("b-drop").value.trim() || "Main Exit";
+    const pickup = document.getElementById("b-pickup").value.trim() || "Main Parking / Gate 1";
+    const drop = document.getElementById("b-drop").value.trim() || "Platform 1";
     const train = document.getElementById("b-train").value.trim();
     const coach = document.getElementById("b-coach").value.trim().toUpperCase();
     const seat = document.getElementById("b-seat").value.trim();
 
-    if (bookingMode === "prebook" && (!train || !coach)) {
-      toast("⚠️ Pre-book ke liye Train No. aur Coach daalo");
-      return;
-    }
-
     const fare = getFareDetails();
     activeBooking = {
       id: "LB" + Math.floor(10000 + Math.random() * 90000),
-      mode: bookingMode,
+      direction: directionMode,
       station, pickup, drop, train, coach, seat,
       bags: fare.bags,
       total: fare.total,
       startOtp: rand4(),
       dropOtp: rand4(),
       porter: {
-        name: "Ramesh Kumar",
-        badge: "LB-IND-104",
-        phone: "+919876543210",
+        name: "Ravi Kumar",
+        badge: "LB-IND-101",
+        phone: "+916267293870",
         rating: "4.9"
       }
     };
 
-    // Backend mein save + Porter assign (fallback to demo agar server sleep mein ho)
+    const btn = document.getElementById("btn-book");
+    btn.disabled = true;
+
     const userObj = JSON.parse(localStorage.getItem("lb_user") || '{"phone":"9876543210"}');
     try {
       const res1 = await api("/booking", {
         method: "POST",
         body: JSON.stringify({
-          userPhone: userObj.phone, station, pickup, drop,
-          bags: fare.bags, distanceKm: fare.km, couponCode: appliedCoupon || null,
+          userPhone: userObj.phone,
+          direction: directionMode,
+          station, pickup, drop,
+          bags: fare.bags,
+          distanceKm: fare.km,
+          couponCode: appliedCoupon || null,
           trainNo: train, coach, seat
         })
       });
@@ -581,23 +688,27 @@ async function createBooking() {
           activeBooking.startOtp = res2.booking.startOtp;
           activeBooking.dropOtp = res2.booking.dropOtp;
           activeBooking.porter.name = res2.porter.name;
+          activeBooking.porter.badge = res2.porter.badgeId || activeBooking.porter.badge;
           activeBooking.porter.phone = "+" + res2.porter.phone;
         }
       }
     } catch {}
 
-    // Populate Active View
+    btn.disabled = false;
+
     document.getElementById("act-id").textContent = activeBooking.id;
     document.getElementById("act-status").textContent = "PORTER ASSIGNED";
     document.getElementById("act-status").className = "badge badge-y";
 
-    let routeHtml = `<strong>📍 ${station}</strong><br>${pickup} → ${drop} • ${fare.bags} Bag(s) • <strong>₹${fare.total}</strong>`;
-    if (bookingMode === "prebook") {
-      routeHtml += `<br>🚆 Train: <strong>${train}</strong> | Coach: <strong>${coach}</strong>${seat ? " | Seat: <strong>" + seat + "</strong>" : ""}`;
+    const dirLabel = directionMode === "to_platform" ? "Parking/Gate → Platform" : "Platform → Parking/Gate";
+    let routeHtml = `<strong>${station}</strong> (${dirLabel})<br>${pickup} → ${drop} • ${fare.bags} Bag(s) • <strong>₹${fare.total}</strong>`;
+    if (train || coach || seat) {
+      routeHtml += `<br>Train: <strong>${train || "-"}</strong> | Coach: <strong>${coach || "-"}</strong> | Seat: <strong>${seat || "-"}</strong>`;
     }
     document.getElementById("act-route").innerHTML = routeHtml;
 
     document.getElementById("p-name").textContent = activeBooking.porter.name;
+    document.getElementById("p-avatar").textContent = activeBooking.porter.name.slice(0, 2).toUpperCase();
     document.getElementById("p-meta").textContent = `Badge #${activeBooking.porter.badge} • ⭐ ${activeBooking.porter.rating} • Verified`;
     document.getElementById("p-call").href = "tel:" + activeBooking.porter.phone;
 
@@ -612,56 +723,59 @@ async function createBooking() {
 
     document.getElementById("view-book").style.display = "none";
     document.getElementById("view-active").style.display = "block";
-    toast("✅ Verified Porter Assigned!");
-  }
-  // ================== FEATURE 2: START & DROP OTP VERIFY ==================
-  function verifyStartOTP() {
-    const val = document.getElementById("in-start-otp").value.trim();
-    if (val !== activeBooking.startOtp) {
-      toast("❌ Galat Start OTP! (" + activeBooking.startOtp + " daalo)");
-      return;
-    }
-    document.getElementById("act-status").textContent = "IN TRANSIT";
-    document.getElementById("box-start-otp").style.display = "none";
-    document.getElementById("box-drop-otp").style.display = "block";
-    toast("✅ Start OTP Verified! Luggage pickup confirmed.");
+    toast("Booking confirmed & porter assigned");
   }
 
-  function verifyDropOTP() {
-    const val = document.getElementById("in-drop-otp").value.trim();
-    if (val !== activeBooking.dropOtp) {
-      toast("❌ Galat Drop OTP! (" + activeBooking.dropOtp + " daalo)");
+  async function verifyStartOTP() {
+    const val = document.getElementById("in-start-otp").value.trim();
+    if (val !== activeBooking.startOtp) {
+      toast("Wrong Start OTP (" + activeBooking.startOtp + ")");
       return;
     }
+    try {
+      await api("/booking/start", { method: "POST", body: JSON.stringify({ bookingId: activeBooking.id, otp: val }) });
+    } catch {}
+    document.getElementById("act-status").textContent = "IN PROGRESS";
+    document.getElementById("box-start-otp").style.display = "none";
+    document.getElementById("box-drop-otp").style.display = "block";
+    toast("Start OTP verified");
+  }
+
+  async function verifyDropOTP() {
+    const val = document.getElementById("in-drop-otp").value.trim();
+    if (val !== activeBooking.dropOtp) {
+      toast("Wrong Drop OTP (" + activeBooking.dropOtp + ")");
+      return;
+    }
+    try {
+      await api("/booking/end", { method: "POST", body: JSON.stringify({ bookingId: activeBooking.id, dropOtp: val }) });
+    } catch {}
     document.getElementById("act-status").textContent = "COMPLETED";
     document.getElementById("act-status").className = "badge badge-g";
     document.getElementById("box-drop-otp").style.display = "none";
 
-    // FEATURE 3: BUILD DIRECT UPI DEEP-LINK
-    const amt = activeBooking.total.toFixed(2);
+    const amt = Number(activeBooking.total || 0).toFixed(2);
     const upiUrl = `upi://pay?pa=${encodeURIComponent(MERCHANT_UPI_ID)}&pn=${encodeURIComponent(MERCHANT_NAME)}&am=${amt}&cu=INR&tn=${encodeURIComponent("LuggyBoy-" + activeBooking.id)}`;
     document.getElementById("pay-amt").textContent = activeBooking.total;
     document.getElementById("upi-link").href = upiUrl;
     document.getElementById("box-pay").style.display = "block";
-    toast("🎉 Drop OTP Verified! Proceed to UPI payment.");
+    toast("Drop OTP verified — complete payment");
   }
 
-  // ================== FEATURE 4: WHATSAPP SAFETY SHARE ==================
   function shareOnWhatsApp() {
     if (!activeBooking) return;
     const b = activeBooking;
-    const trainInfo = b.mode === "prebook"
-      ? `\n🚆 Train: ${b.train} | Coach: ${b.coach}${b.seat ? " | Seat: " + b.seat : ""}`
+    const trainInfo = (b.train || b.coach)
+      ? `\nTrain: ${b.train || "-"} | Coach: ${b.coach || "-"}${b.seat ? " | Seat: " + b.seat : ""}`
       : "";
-    const msg = `🛡️ *Luggy Boy — Live Porter Safety Details*\n\n` +
-      `Booking ID: *${b.id}*\n` +
+    const msg = `Luggy Boy — Porter Safety Details\n\n` +
+      `Booking ID: ${b.id}\n` +
       `Station: ${b.station}${trainInfo}\n` +
-      `Route: ${b.pickup} → ${b.drop}\n` +
-      `Fixed Fare: ₹${b.total}\n\n` +
-      `👤 *Verified Porter:* ${b.porter.name}\n` +
-      `🪪 Badge ID: ${b.porter.badge}\n` +
-      `📞 Phone: ${b.porter.phone}\n\n` +
-      `_Booked via Luggy Boy_`;
+      `Route: ${b.pickup} -> ${b.drop}\n` +
+      `Fixed Fare: Rs ${b.total}\n\n` +
+      `Porter: ${b.porter.name}\n` +
+      `Badge: ${b.porter.badge}\n` +
+      `Phone: ${b.porter.phone}`;
 
     window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank");
   }
@@ -670,10 +784,9 @@ async function createBooking() {
     activeBooking = null;
     document.getElementById("view-active").style.display = "none";
     document.getElementById("view-book").style.display = "block";
-    toast("🎒 Ready for next booking!");
+    if (leafMap) setTimeout(() => leafMap.invalidateSize(), 100);
   }
 
-  // ================== FEATURE 5: PWA SERVICE WORKER & INSTALL ==================
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
@@ -692,12 +805,11 @@ async function createBooking() {
     const { outcome } = await deferredPrompt.userChoice;
     if (outcome === "accepted") {
       document.getElementById("btn-pwa-install").style.display = "none";
-      toast("📲 Luggy Boy installed on Home Screen!");
+      toast("App installed");
     }
     deferredPrompt = null;
   }
 
-  // ================== INIT ==================
   (function init() {
     calcFare();
     const saved = localStorage.getItem("lb_user");
