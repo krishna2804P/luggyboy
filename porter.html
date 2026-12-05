@@ -102,6 +102,28 @@
     document.getElementById('d-drop').textContent = b.drop;
     currentPickup = b.pickup;
     currentDrop = b.drop;
+
+// Train/Coach info agar customer ne bhara hai
+    const trainBadge = b.trainNo
+      ? `<div style="background:#262626;padding:8px 10px;border-radius:6px;margin-bottom:12px;font-size:0.85rem;color:var(--y);">🚆 Train: <b>${b.trainNo}</b> | Coach: <b>${b.coach || '-'}</b> | Seat: <b>${b.seat || '-'}</b></div>`
+      : '';
+    const callBtn = `<a href="tel:+91${b.customerPhone}" style="display:block;text-align:center;text-decoration:none;background:#262626;color:#fff;padding:10px;border-radius:8px;margin-bottom:15px;font-size:0.85rem;border:1px solid #444;">📞 Call Customer (+91 ${b.customerPhone})</a>`;
+
+    if (b.status === 'confirmed') {
+      document.getElementById('d-status').textContent = 'WAITING FOR START OTP';
+      actionArea.innerHTML = trainBadge + callBtn + `
+        <input type="tel" id="c-otp" placeholder="Enter 4-Digit Start OTP" maxlength="4" style="text-align:center; font-size:1.5rem; letter-spacing:5px;">
+        <button class="green" onclick="startTrip()">Start Service ✅</button>
+      `;
+    } else if (b.status === 'in_progress') {
+      document.getElementById('d-status').textContent = 'SERVICE IN PROGRESS';
+      document.getElementById('d-status').style.color = 'var(--green)';
+      actionArea.innerHTML = trainBadge + callBtn + `
+        <input type="tel" id="d-otp" placeholder="Enter 4-Digit Drop OTP" maxlength="4" style="text-align:center; font-size:1.5rem; letter-spacing:5px;">
+        <button class="red" onclick="endTrip()">Verify Drop OTP & End Trip 🧾</button>
+      `;
+    }
+    
     const actionArea = document.getElementById('action-area');
     
     if(b.status === 'confirmed') {
@@ -133,11 +155,15 @@
   }
 
   // End Trip Logic
+  
   async function endTrip() {
-    const r = await api('/booking/end', { method: 'POST', body: JSON.stringify({ bookingId: currentBookingId }) });
-    if(r.ok) { 
-      alert(`Trip Ended! Total Bill: ₹${r.bill.totalAmount}. Ask customer to pay.`); 
-      location.reload(); 
+    const dropOtp = document.getElementById('d-otp')?.value.trim();
+    if (!dropOtp || dropOtp.length !== 4) return alert('Enter 4-digit Drop OTP from customer');
+
+    const r = await api('/booking/end', { method: 'POST', body: JSON.stringify({ bookingId: currentBookingId, dropOtp }) });
+    if (r.ok) {
+      alert(`Trip Ended! Fixed Bill: ₹${r.bill.totalAmount}. Ask customer to pay via UPI/Cash.`);
+      location.reload();
     } else { alert(r.msg); }
   }
 </script>
