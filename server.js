@@ -1,6 +1,6 @@
 /**
  * LUGGYBOY MASTER BACKEND — server.js
- * 100% LOCAL JSON DATABASE (db.json) | PORTER ACCEPT FLOW | DIGITAL BILLING
+ * RAPIDO-STYLE FLOW | DOUBLE OTP | DIGITAL BILL | RATINGS | DISPUTES & HELP LOGS
  */
 
 const express = require('express');
@@ -23,13 +23,68 @@ function getDefaultDB() {
     users: [],
     otps: {},
     porters: [
-      { id: 'P01', badgeId: 'LB-IND-101', name: 'Ravi Kumar',   phone: '916267293870', area: 'Indore Junction (INDB)', rating: 4.9, active: true, emoji: '👨‍💼', trips: 820, earnings: 41000 },
-      { id: 'P02', badgeId: 'LB-IND-102', name: 'Suresh Patel', phone: '919222222222', area: 'Sarwate Bus Stand, Indore', rating: 4.8, active: true, emoji: '🧑‍💼', trips: 640, earnings: 32000 },
-      { id: 'P03', badgeId: 'LB-IND-103', name: 'Mahesh Yadav', phone: '919333333333', area: 'Indore Junction (INDB)', rating: 4.7, active: true, emoji: '👷',  trips: 510, earnings: 25500 }
+      {
+        id: 'P01',
+        badgeId: 'LB-IND-101',
+        name: 'Ravi Kumar',
+        phone: '916267293870',
+        area: 'Indore Junction (INDB)',
+        evNumber: 'MP09-EV-104',
+        photo: '',
+        emergencyPhone: '919826000001',
+        idType: 'Coolie Badge',
+        idRef: 'INDB-441',
+        consentAccepted: true,
+        rating: 4.9,
+        ratingCount: 120,
+        active: true,
+        emoji: '👨‍💼',
+        trips: 820,
+        earnings: 41000
+      },
+      {
+        id: 'P02',
+        badgeId: 'LB-IND-102',
+        name: 'Suresh Patel',
+        phone: '919222222222',
+        area: 'Sarwate Bus Stand, Indore',
+        evNumber: 'MP09-EV-208',
+        photo: '',
+        emergencyPhone: '919826000002',
+        idType: 'Aadhaar Last 4',
+        idRef: '7821',
+        consentAccepted: true,
+        rating: 4.8,
+        ratingCount: 95,
+        active: true,
+        emoji: '🧑‍💼',
+        trips: 640,
+        earnings: 32000
+      },
+      {
+        id: 'P03',
+        badgeId: 'LB-IND-103',
+        name: 'Mahesh Yadav',
+        phone: '919333333333',
+        area: 'Indore Junction (INDB)',
+        evNumber: 'Cart Only',
+        photo: '',
+        emergencyPhone: '919826000003',
+        idType: 'Coolie Badge',
+        idRef: 'INDB-519',
+        consentAccepted: true,
+        rating: 4.7,
+        ratingCount: 80,
+        active: true,
+        emoji: '👷',
+        trips: 510,
+        earnings: 25500
+      }
     ],
     bookings: [],
     coupons: { 'FIRST50': 30, 'LUGGY20': 20, 'STARTUP': 50 },
     feedbacks: [],
+    issues: [],
     joinRequests: []
   };
 }
@@ -46,6 +101,7 @@ function loadDB() {
         bookings: parsed.bookings || def.bookings,
         coupons: parsed.coupons || def.coupons,
         feedbacks: parsed.feedbacks || def.feedbacks,
+        issues: parsed.issues || def.issues,
         joinRequests: parsed.joinRequests || def.joinRequests
       };
     }
@@ -73,18 +129,6 @@ function normalizePhone(raw) {
   if (digits.length === 10) return '91' + digits;
   return digits;
 }
-
-setInterval(() => {
-  const now = Date.now();
-  let changed = false;
-  DB.bookings.forEach(b => {
-    if (b.status === 'pending' && (now - b.createdAt) > 300000) {
-      b.status = 'expired';
-      changed = true;
-    }
-  });
-  if (changed) saveDB();
-}, 15000);
 
 /* 1. HEALTH & COUPONS */
 app.get('/api/health', (req, res) => {
@@ -133,7 +177,7 @@ app.post('/api/auth/verify', (req, res) => {
   res.json({ ok: true, msg: 'Verified', user });
 });
 
-/* 3. PORTER MANAGEMENT & REGISTRATION */
+/* 3. PORTER ONBOARDING & DUTY TOGGLE */
 app.get('/api/porters', (req, res) => {
   res.json({ ok: true, porters: DB.porters });
 });
@@ -143,19 +187,37 @@ app.post('/api/porters/register', (req, res) => {
   const rawPhone = String(req.body.phone || '').replace(/\D/g, '').slice(-10);
   const area = String(req.body.area || 'Indore Junction (INDB)').trim();
   const badgeInput = String(req.body.badgeId || '').trim().toUpperCase();
+  const evNumber = String(req.body.evNumber || '').trim().toUpperCase();
+  const emergencyPhone = String(req.body.emergencyPhone || '').replace(/\D/g, '').slice(-10);
+  const idType = String(req.body.idType || 'Coolie Badge / ID').trim();
+  const idRef = String(req.body.idRef || '').trim();
+  const photo = String(req.body.photo || '').trim();
+  const consentAccepted = !!req.body.consentAccepted;
 
   if (!name || rawPhone.length !== 10) {
-    return res.status(400).json({ ok: false, msg: 'Name and 10-digit phone number are required' });
+    return res.status(400).json({ ok: false, msg: 'Full name and 10-digit mobile number are required' });
+  }
+  if (!idRef || !emergencyPhone || emergencyPhone.length !== 10) {
+    return res.status(400).json({ ok: false, msg: 'ID/Badge number and 10-digit emergency contact are required' });
+  }
+  if (!consentAccepted) {
+    return res.status(400).json({ ok: false, msg: 'Please accept the Porter Safety & Responsibility Declaration' });
   }
 
   const fullPhone = '91' + rawPhone;
-  let porter = DB.porters.find(p => p.phone.endsWith(rawPhone));
+  let porter = DB.porters.find(p => String(p.phone || '').endsWith(rawPhone));
 
   if (porter) {
     porter.name = name;
     porter.area = area;
-    porter.active = true;
+    porter.evNumber = evNumber || porter.evNumber || 'Cart Only';
+    porter.emergencyPhone = '91' + emergencyPhone;
+    porter.idType = idType;
+    porter.idRef = idRef;
+    if (photo) porter.photo = photo;
     if (badgeInput) porter.badgeId = badgeInput;
+    porter.consentAccepted = true;
+    porter.active = true;
   } else {
     const seq = 100 + DB.porters.length + 1;
     porter = {
@@ -164,7 +226,14 @@ app.post('/api/porters/register', (req, res) => {
       name,
       phone: fullPhone,
       area,
+      evNumber: evNumber || 'Cart Only',
+      photo: photo || '',
+      emergencyPhone: '91' + emergencyPhone,
+      idType,
+      idRef,
+      consentAccepted: true,
       rating: 5.0,
+      ratingCount: 1,
       active: true,
       emoji: '🪪',
       trips: 0,
@@ -176,7 +245,7 @@ app.post('/api/porters/register', (req, res) => {
   }
 
   saveDB();
-  res.json({ ok: true, msg: 'Verified Porter Profile Ready', porter });
+  res.json({ ok: true, msg: 'Verified Porter Profile Created', porter });
 });
 
 app.patch('/api/porters/:id/toggle', (req, res) => {
@@ -188,7 +257,7 @@ app.patch('/api/porters/:id/toggle', (req, res) => {
   res.json({ ok: true, porter });
 });
 
-/* 4. BOOKING ENGINE (Creates PENDING booking -> Porter accepts) */
+/* 4. BOOKING ENGINE */
 app.post('/api/booking', (req, res) => {
   const {
     userPhone,
@@ -252,6 +321,8 @@ app.post('/api/booking', (req, res) => {
     startOtp: null,
     dropOtp: null,
     bill: null,
+    customerRating: null,
+    porterRating: null,
     createdAt: Date.now()
   };
 
@@ -259,13 +330,6 @@ app.post('/api/booking', (req, res) => {
   saveDB();
 
   res.json({ ok: true, booking, activeCount: activePorters.length });
-});
-
-app.get('/api/bookings/pending', (req, res) => {
-  const pending = DB.bookings
-    .filter(b => b.status === 'pending')
-    .sort((a, b) => b.createdAt - a.createdAt);
-  res.json({ ok: true, bookings: pending });
 });
 
 app.post('/api/booking/accept', (req, res) => {
@@ -290,6 +354,8 @@ app.post('/api/booking/accept', (req, res) => {
     badgeId: porter.badgeId || `LB-${porter.id}`,
     name: porter.name,
     phone: normalizePhone(porter.phone),
+    evNumber: porter.evNumber || 'Cart Only',
+    photo: porter.photo || '',
     rating: porter.rating
   };
 
@@ -316,7 +382,7 @@ app.post('/api/booking/start', (req, res) => {
   b.status = 'in_progress';
   b.startedAt = Date.now();
   saveDB();
-  res.json({ ok: true, msg: 'Service Started', booking: b });
+  res.json({ ok: true, msg: 'Service Started — Drop Location Unlocked', booking: b });
 });
 
 app.post('/api/booking/end', (req, res) => {
@@ -340,6 +406,7 @@ app.post('/api/booking/end', (req, res) => {
     trainInfo: b.trainNo ? `Train ${b.trainNo} | Coach ${b.coach || '-'} | Seat ${b.seat || '-'}` : null,
     porterName: b.assignedPorter ? b.assignedPorter.name : 'Verified Porter',
     porterBadge: b.assignedPorter ? b.assignedPorter.badgeId : 'LB-IND',
+    evNumber: b.assignedPorter ? b.assignedPorter.evNumber : 'Cart Only',
     durationMins: mins,
     baseFare: b.base || 50,
     distanceFare: b.distCost || 0,
@@ -360,7 +427,7 @@ app.post('/api/booking/end', (req, res) => {
   res.json({ ok: true, bill: b.bill, booking: b, msg: 'Trip Completed & Digital Bill Generated' });
 });
 
-/* 6. PORTER DUTY & ADMIN */
+/* 6. PORTER DUTY, RATINGS & ISSUE / DISPUTE LOGGING */
 app.post('/api/porter/duty', (req, res) => {
   const phone = String(req.body.phone || '').replace(/\D/g, '').slice(-10);
   if (phone.length !== 10) return res.status(400).json({ ok: false, msg: 'Enter valid 10-digit phone number' });
@@ -394,27 +461,61 @@ app.post('/api/porter/duty', (req, res) => {
   });
 });
 
-app.get('/api/admin/dashboard', (req, res) => {
-  const active = DB.bookings.filter(b => ['pending', 'confirmed', 'in_progress'].includes(b.status));
-  const completed = DB.bookings.filter(b => b.status === 'completed');
-  const revenue = completed.reduce((sum, b) => sum + (b.bill?.totalAmount || b.total || 0), 0);
-  res.json({
-    ok: true,
-    stats: { totalBookings: DB.bookings.length, activeCount: active.length, revenue },
-    activeBookings: active.reverse()
-  });
-});
-
 app.post('/api/feedback', (req, res) => {
-  DB.feedbacks.push({ ...req.body, ts: Date.now() });
+  const { bookingId, fromRole, rating, issueTag, comment } = req.body;
+  const entry = {
+    id: uuidv4(),
+    bookingId: bookingId || '',
+    fromRole: fromRole || 'customer',
+    rating: Number(rating) || 5,
+    issueTag: issueTag || 'None',
+    comment: String(comment || '').trim(),
+    ts: Date.now()
+  };
+
+  DB.feedbacks.push(entry);
+
+  if (issueTag && issueTag !== 'None' && issueTag !== 'No Issue') {
+    DB.issues.push(entry);
+  }
+
+  const b = DB.bookings.find(x => x.bookingId === bookingId);
+  if (b) {
+    if (fromRole === 'customer') {
+      b.customerRating = entry;
+      if (b.assignedPorter) {
+        const p = DB.porters.find(x => x.id === b.assignedPorter.id);
+        if (p) {
+          const cnt = p.ratingCount || 1;
+          p.rating = Number((((p.rating || 4.9) * cnt + entry.rating) / (cnt + 1)).toFixed(1));
+          p.ratingCount = cnt + 1;
+        }
+      }
+    } else if (fromRole === 'porter') {
+      b.porterRating = entry;
+    }
+  }
+
   saveDB();
-  res.json({ ok: true, msg: 'Thank you for your feedback!' });
+  res.json({ ok: true, msg: 'Submitted successfully' });
 });
 
 app.post('/api/porters/join', (req, res) => {
   DB.joinRequests.push({ ...req.body, id: uuidv4(), ts: Date.now() });
   saveDB();
   res.json({ ok: true, msg: 'Application received!' });
+});
+
+app.get('/api/admin/dashboard', (req, res) => {
+  const active = DB.bookings.filter(b => ['pending', 'confirmed', 'in_progress'].includes(b.status));
+  const completed = DB.bookings.filter(b => b.status === 'completed');
+  const revenue = completed.reduce((sum, b) => sum + (b.bill?.totalAmount || b.total || 0), 0);
+  res.json({
+    ok: true,
+    stats: { totalBookings: DB.bookings.length, activeCount: active.length, revenue, issuesCount: DB.issues.length },
+    activeBookings: active.reverse(),
+    issues: DB.issues.slice(-10).reverse()
+  });
 });
 
 app.listen(PORT, () => {
