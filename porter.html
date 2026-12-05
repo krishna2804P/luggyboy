@@ -1,171 +1,335 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Porter Partner - LuggyBoy</title>
-  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Porter Partner — LuggyBoy</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
-    :root { --bk: #0f0f0f; --bk2: #1a1a1a; --y: #facc15; --wh: #ffffff; --green: #22c55e; }
-    body { margin: 0; padding: 0; background: var(--bk); color: var(--wh); font-family: 'Syne', sans-serif; display: flex; justify-content: center; }
-    .app { width: 100%; max-width: 400px; min-height: 100vh; padding: 20px; box-sizing: border-box; }
-    .header { text-align: center; padding: 20px 0; border-bottom: 1px dashed #333; margin-bottom: 20px; }
-    .header h1 { color: var(--y); margin: 0; font-size: 1.5rem; font-weight: 800; text-transform: uppercase; letter-spacing: 2px; }
-    .header p { margin: 5px 0 0; font-size: 0.8rem; color: #888; }
-    
-    .card { background: var(--bk2); padding: 20px; border-radius: 12px; border: 1px solid #333; margin-bottom: 20px; }
-    input { width: 100%; padding: 15px; background: var(--bk); border: 1.5px solid #333; color: var(--wh); border-radius: 8px; font-size: 1rem; margin-bottom: 15px; box-sizing: border-box; outline: none; font-family: 'Syne', sans-serif; }
-    input:focus { border-color: var(--y); }
-    button { width: 100%; padding: 15px; background: var(--y); color: #000; border: none; border-radius: 8px; font-weight: 800; font-size: 1rem; cursor: pointer; text-transform: uppercase; }
-    button.green { background: var(--green); color: var(--wh); }
-    button.red { background: #ef4444; color: var(--wh); }
-    
-    .label { font-size: 0.75rem; color: #888; text-transform: uppercase; font-weight: 600; margin-bottom: 5px; }
-    .val { font-size: 1.1rem; font-weight: 600; margin-bottom: 15px; }
-    #duty-screen { display: none; }
-    button.map-btn { width: auto; padding: 8px 12px; background: #3b82f6; color: var(--wh); font-size: 0.8rem; border-radius: 6px; margin-left: 10px; }
-    .loc-row { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 15px; }
+    :root {
+      --bk: #0B0D12;
+      --bk2: #141821;
+      --bk3: #1C2230;
+      --y: #FACC15;
+      --wh: #FFFFFF;
+      --muted: #94A3B8;
+      --green: #22C55E;
+      --red: #EF4444;
+      --border: #262E3F;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Outfit', sans-serif; }
+    body { background: var(--bk); color: var(--wh); min-height: 100vh; padding: 18px; display: flex; justify-content: center; }
+    .app { width: 100%; max-width: 430px; }
+
+    .header { text-align: center; padding-bottom: 14px; border-bottom: 1px dashed var(--border); margin-bottom: 16px; }
+    .header h1 { font-family: 'Syne', sans-serif; color: var(--y); font-size: 1.5rem; font-weight: 800; letter-spacing: 1px; }
+    .header p { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; background: var(--bk2); padding: 4px; border-radius: 12px; margin-bottom: 14px; border: 1px solid var(--border); }
+    .tab-btn { padding: 10px; border: none; border-radius: 9px; background: transparent; color: var(--muted); font-weight: 700; cursor: pointer; font-size: 0.85rem; }
+    .tab-btn.active { background: var(--y); color: #000; }
+
+    .card { background: var(--bk2); border: 1px solid var(--border); border-radius: 16px; padding: 18px; margin-bottom: 14px; }
+    label { display: block; font-size: 0.76rem; color: var(--muted); text-transform: uppercase; font-weight: 700; margin-bottom: 6px; margin-top: 10px; }
+    input, select {
+      width: 100%; padding: 12px; background: var(--bk3); border: 1.5px solid var(--border);
+      color: var(--wh); border-radius: 10px; font-size: 0.92rem; outline: none;
+    }
+    input:focus, select:focus { border-color: var(--y); }
+
+    .btn {
+      width: 100%; padding: 13px; border: none; border-radius: 10px;
+      background: var(--y); color: #000; font-family: 'Syne', sans-serif;
+      font-weight: 800; font-size: 0.92rem; cursor: pointer; margin-top: 14px; text-transform: uppercase;
+    }
+    .btn.green { background: var(--green); color: #000; }
+    .btn.red { background: var(--red); color: #fff; }
+    .btn.outline { background: transparent; color: var(--y); border: 1px solid var(--y); }
+
+    /* Verified ID Card */
+    .id-card {
+      background: linear-gradient(135deg, #161B26, #10141C);
+      border: 1.5px solid rgba(250, 204, 21, 0.45);
+      border-radius: 14px; padding: 14px; margin-bottom: 14px;
+    }
+    .id-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .verified-pill {
+      background: rgba(34, 197, 94, 0.15); color: var(--green); border: 1px solid rgba(34, 197, 94, 0.35);
+      padding: 3px 9px; border-radius: 999px; font-size: 0.7rem; font-weight: 800;
+    }
+    .id-name { font-size: 1.1rem; font-weight: 800; }
+    .id-meta { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+
+    .duty-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--bk3); padding: 12px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 14px;
+    }
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .stat-box { background: var(--bk3); border: 1px solid var(--border); border-radius: 12px; padding: 12px; text-align: center; }
+    .stat-val { font-family: 'Syne', sans-serif; font-size: 1.3rem; font-weight: 800; color: var(--y); }
+    .stat-lbl { font-size: 0.74rem; color: var(--muted); margin-top: 2px; }
+
+    .row-info { font-size: 0.9rem; margin-bottom: 10px; line-height: 1.5; }
+    .row-info span { color: var(--muted); font-size: 0.78rem; display: block; text-transform: uppercase; font-weight: 700; }
+    .call-link {
+      display: block; text-align: center; text-decoration: none;
+      background: var(--bk3); color: var(--wh); border: 1px solid var(--border);
+      padding: 10px; border-radius: 10px; font-weight: 700; font-size: 0.86rem; margin: 12px 0;
+    }
+    #workspace-screen { display: none; }
   </style>
 </head>
 <body>
-
 <div class="app">
   <div class="header">
     <h1>LUGGY BOY</h1>
-    <p>PORTER PARTNER DASHBOARD</p>
+    <p>VERIFIED PORTER PARTNER CONSOLE</p>
   </div>
 
-  <div id="login-screen" class="card">
-    <div class="label">Enter Your Registered Mobile No.</div>
-    <input type="tel" id="p-phone" placeholder="e.g. 9876543210" maxlength="10">
-    <button onclick="checkDuty()">Get My Duty 🚀</button>
+  <!-- AUTH / ONBOARDING CARD -->
+  <div id="auth-screen" class="card">
+    <div class="tabs">
+      <button class="tab-btn active" id="tab-login" onclick="switchAuthTab('login')">Partner Login</button>
+      <button class="tab-btn" id="tab-join" onclick="switchAuthTab('join')">New Porter Join</button>
+    </div>
+
+    <div id="form-login">
+      <label>Registered Mobile Number (10 digits)</label>
+      <input type="tel" id="login-phone" placeholder="6267293870" maxlength="10" inputmode="numeric" />
+      <button class="btn" onclick="loginPorter()">Open Duty Console →</button>
+    </div>
+
+    <div id="form-join" style="display:none;">
+      <label>Full Name *</label>
+      <input type="text" id="reg-name" placeholder="e.g. Deepak Verma" />
+
+      <label>Mobile Number (10 digits) *</label>
+      <input type="tel" id="reg-phone" placeholder="9876543210" maxlength="10" inputmode="numeric" />
+
+      <label>Station / Area *</label>
+      <select id="reg-area">
+        <option value="Indore Junction (INDB)">Indore Junction (INDB)</option>
+        <option value="Sarwate Bus Stand, Indore">Sarwate Bus Stand, Indore</option>
+        <option value="Gwalior Junction (GWL)">Gwalior Junction (GWL)</option>
+        <option value="Ujjain Junction (UJN)">Ujjain Junction (UJN)</option>
+      </select>
+
+      <label>Badge / ID Tag (Optional)</label>
+      <input type="text" id="reg-badge" placeholder="LB-IND-109" />
+
+      <button class="btn green" onclick="registerPorter()">Register & Get Verified ID →</button>
+    </div>
   </div>
 
-  <div id="duty-screen" class="card">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; border-bottom:1px solid #333; padding-bottom:15px;">
-      <span style="background:rgba(250,204,21,0.2); color:var(--y); padding:5px 10px; border-radius:4px; font-weight:800; font-size:0.8rem;" id="d-id">LBXXXX</span>
-      <span id="d-status" style="font-size:0.8rem; font-weight:600; color:#888;">STATUS</span>
-    </div>
-    
- <div class="label">📍 Pickup From</div>
-    <div class="loc-row">
-      <div class="val" id="d-pickup" style="margin-bottom:0;">...</div>
-      <button class="map-btn" id="nav-pickup" onclick="openMap('pickup')">🧭 MAP</button>
-    </div>
-    
-    <div class="label">🏁 Drop To</div>
-    <div class="loc-row">
-      <div class="val" id="d-drop" style="margin-bottom:0;">...</div>
-      <button class="map-btn" id="nav-drop" onclick="openMap('drop')">🧭 MAP</button>
-    </div>
-
-    <div id="action-area" style="margin-top: 25px;">
+  <!-- WORKSPACE SCREEN -->
+  <div id="workspace-screen">
+    <div class="id-card">
+      <div class="id-top">
+        <span style="font-size:0.74rem; color:var(--y); font-weight:800;" id="card-badge">BADGE #LB-IND-101</span>
+        <span class="verified-pill">✅ VERIFIED PARTNER</span>
       </div>
+      <div class="id-name" id="card-name">Ravi Kumar</div>
+      <div class="id-meta" id="card-meta">Indore Junction (INDB) • +91 6267293870</div>
+    </div>
+
+    <div class="duty-bar">
+      <div>
+        <div style="font-size:0.74rem; color:var(--muted);">DUTY STATUS</div>
+        <div style="font-weight:800; color:var(--green);" id="duty-state-txt">🟢 ON DUTY</div>
+      </div>
+      <button class="btn green" style="width:auto; margin-top:0; padding:9px 14px; font-size:0.8rem;" id="btn-duty-toggle" onclick="toggleDuty()">Go Offline</button>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="stat-val" id="stat-earnings">₹0</div>
+        <div class="stat-lbl">Total Earnings</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" id="stat-trips">0</div>
+        <div class="stat-lbl">Completed Trips</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div id="duty-content"></div>
+      <button class="btn outline" style="margin-top:10px; padding:10px; font-size:0.8rem;" onclick="refreshDuty()">↻ Refresh Duty</button>
+      <button class="btn outline" style="margin-top:8px; padding:10px; font-size:0.8rem; border-color:#444; color:var(--muted);" onclick="switchPorter()">Switch Porter</button>
+    </div>
   </div>
 </div>
 
 <script>
-  // 🗺️ Direct Google Maps App Kholne Ka Helper
-  let currentPickup = '';
-  let currentDrop = '';
+  let currentPorter = null;
+  let activeBookingId = "";
 
-  function openMap(type) {
-    const address = type === 'pickup' ? currentPickup : currentDrop;
-    if(!address) return;
-    
-    // Yeh link direct phone ke Google Maps app mein location search kar lega
-    const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
-    window.open(mapUrl, '_blank');
-  }
-  let currentBookingId = '';
-
-  // Helper to call backend API
-  async function api(path, options={}) {
-    options.headers = { 'Content-Type': 'application/json' };
-    try { const r = await fetch('/api' + path, options); return await r.json(); } 
-    catch(e) { return { ok: false, msg: 'Network Error' }; }
+  async function api(path, options = {}) {
+    const res = await fetch("/api" + path, {
+      headers: { "Content-Type": "application/json" },
+      ...options
+    });
+    return res.json();
   }
 
-  // Check Duty
-  async function checkDuty() {
-    const phone = document.getElementById('p-phone').value.trim();
-    if(phone.length !== 10) return alert('Enter valid 10-digit number');
-    
-    const r = await api('/porter/duty', { method: 'POST', body: JSON.stringify({phone}) });
-    if(!r.ok) return alert(r.msg);
-
-    // Populate Duty Screen
-    const b = r.booking;
-    currentBookingId = b.bookingId;
-    document.getElementById('d-id').textContent = b.bookingId;
-    document.getElementById('d-pickup').textContent = b.pickup;
-    document.getElementById('d-drop').textContent = b.drop;
-    currentPickup = b.pickup;
-    currentDrop = b.drop;
-
-// Train/Coach info agar customer ne bhara hai
-    const trainBadge = b.trainNo
-      ? `<div style="background:#262626;padding:8px 10px;border-radius:6px;margin-bottom:12px;font-size:0.85rem;color:var(--y);">🚆 Train: <b>${b.trainNo}</b> | Coach: <b>${b.coach || '-'}</b> | Seat: <b>${b.seat || '-'}</b></div>`
-      : '';
-    const callBtn = `<a href="tel:+91${b.customerPhone}" style="display:block;text-align:center;text-decoration:none;background:#262626;color:#fff;padding:10px;border-radius:8px;margin-bottom:15px;font-size:0.85rem;border:1px solid #444;">📞 Call Customer (+91 ${b.customerPhone})</a>`;
-
-    if (b.status === 'confirmed') {
-      document.getElementById('d-status').textContent = 'WAITING FOR START OTP';
-      actionArea.innerHTML = trainBadge + callBtn + `
-        <input type="tel" id="c-otp" placeholder="Enter 4-Digit Start OTP" maxlength="4" style="text-align:center; font-size:1.5rem; letter-spacing:5px;">
-        <button class="green" onclick="startTrip()">Start Service ✅</button>
-      `;
-    } else if (b.status === 'in_progress') {
-      document.getElementById('d-status').textContent = 'SERVICE IN PROGRESS';
-      document.getElementById('d-status').style.color = 'var(--green)';
-      actionArea.innerHTML = trainBadge + callBtn + `
-        <input type="tel" id="d-otp" placeholder="Enter 4-Digit Drop OTP" maxlength="4" style="text-align:center; font-size:1.5rem; letter-spacing:5px;">
-        <button class="red" onclick="endTrip()">Verify Drop OTP & End Trip 🧾</button>
-      `;
-    }
-    
-    const actionArea = document.getElementById('action-area');
-    
-    if(b.status === 'confirmed') {
-      document.getElementById('d-status').textContent = 'WAITING FOR OTP';
-      actionArea.innerHTML = `
-        <input type="tel" id="c-otp" placeholder="Enter 4-Digit Customer OTP" maxlength="4" style="text-align:center; font-size:1.5rem; letter-spacing:5px;">
-        <button class="green" onclick="startTrip()">Start Service ✅</button>
-      `;
-    } else if (b.status === 'in_progress') {
-      document.getElementById('d-status').textContent = 'SERVICE IN PROGRESS';
-      document.getElementById('d-status').style.color = 'var(--green)';
-      actionArea.innerHTML = `
-        <button class="red" onclick="endTrip()">End Trip & Generate Bill 🧾</button>
-      `;
-    }
-
-    document.getElementById('login-screen').style.display = 'none';
-    document.getElementById('duty-screen').style.display = 'block';
+  function switchAuthTab(tab) {
+    document.getElementById("tab-login").classList.toggle("active", tab === "login");
+    document.getElementById("tab-join").classList.toggle("active", tab === "join");
+    document.getElementById("form-login").style.display = tab === "login" ? "block" : "none";
+    document.getElementById("form-join").style.display = tab === "join" ? "block" : "none";
   }
 
-  // Start Trip Logic
-  async function startTrip() {
-    const otp = document.getElementById('c-otp').value.trim();
-    if(otp.length !== 4) return alert('Enter 4 digit OTP');
-    
-    const r = await api('/booking/start', { method: 'POST', body: JSON.stringify({ bookingId: currentBookingId, otp }) });
-    if(r.ok) { alert('Service Started!'); checkDuty(); } 
-    else { alert(r.msg); }
+  async function loginPorter() {
+    const phone = document.getElementById("login-phone").value.trim().replace(/\D/g, "");
+    if (phone.length !== 10) return alert("Enter valid 10-digit mobile number");
+
+    const r = await api("/porter/duty", { method: "POST", body: JSON.stringify({ phone }) });
+    if (!r.ok) return alert(r.msg || "Porter not found");
+
+    currentPorter = r.porter;
+    localStorage.setItem("lb_porter_phone", phone);
+    renderWorkspace(r.booking, r.completedCount);
   }
 
-  // End Trip Logic
-  
-  async function endTrip() {
-    const dropOtp = document.getElementById('d-otp')?.value.trim();
-    if (!dropOtp || dropOtp.length !== 4) return alert('Enter 4-digit Drop OTP from customer');
+  async function registerPorter() {
+    const name = document.getElementById("reg-name").value.trim();
+    const phone = document.getElementById("reg-phone").value.trim().replace(/\D/g, "");
+    const area = document.getElementById("reg-area").value;
+    const badgeId = document.getElementById("reg-badge").value.trim().toUpperCase();
 
-    const r = await api('/booking/end', { method: 'POST', body: JSON.stringify({ bookingId: currentBookingId, dropOtp }) });
+    if (!name || phone.length !== 10) return alert("Enter name and valid 10-digit mobile number");
+
+    const r = await api("/porters/register", {
+      method: "POST",
+      body: JSON.stringify({ name, phone, area, badgeId })
+    });
+    if (!r.ok) return alert(r.msg || "Registration failed");
+
+    currentPorter = r.porter;
+    localStorage.setItem("lb_porter_phone", phone);
+    alert("Verified Porter ID created: " + r.porter.badgeId);
+    await refreshDuty();
+  }
+
+  async function refreshDuty() {
+    const savedPhone = localStorage.getItem("lb_porter_phone") || (currentPorter && currentPorter.phone.slice(-10));
+    if (!savedPhone) return;
+    const r = await api("/porter/duty", { method: "POST", body: JSON.stringify({ phone: savedPhone }) });
     if (r.ok) {
-      alert(`Trip Ended! Fixed Bill: ₹${r.bill.totalAmount}. Ask customer to pay via UPI/Cash.`);
-      location.reload();
-    } else { alert(r.msg); }
+      currentPorter = r.porter;
+      renderWorkspace(r.booking, r.completedCount);
+    }
   }
+
+  async function toggleDuty() {
+    if (!currentPorter) return;
+    const r = await api(`/porters/${currentPorter.id}/toggle`, {
+      method: "PATCH",
+      body: JSON.stringify({ active: !currentPorter.active })
+    });
+    if (r.ok) {
+      currentPorter = r.porter;
+      updateDutyHeader();
+    }
+  }
+
+  function updateDutyHeader() {
+    const isOn = !!currentPorter.active;
+    const txt = document.getElementById("duty-state-txt");
+    const btn = document.getElementById("btn-duty-toggle");
+    txt.textContent = isOn ? "🟢 ON DUTY" : "⚫ OFF DUTY";
+    txt.style.color = isOn ? "var(--green)" : "var(--red)";
+    btn.textContent = isOn ? "Go Offline" : "Go Online";
+    btn.className = isOn ? "btn red" : "btn green";
+    btn.style.cssText = "width:auto; margin-top:0; padding:9px 14px; font-size:0.8rem;";
+
+    document.getElementById("card-badge").textContent = "BADGE #" + (currentPorter.badgeId || currentPorter.id);
+    document.getElementById("card-name").textContent = currentPorter.name;
+    document.getElementById("card-meta").textContent = `${currentPorter.area} • +${currentPorter.phone}`;
+    document.getElementById("stat-earnings").textContent = "₹" + (currentPorter.earnings || 0);
+    document.getElementById("stat-trips").textContent = currentPorter.trips || 0;
+  }
+
+  function renderWorkspace(booking, completedCount = 0) {
+    document.getElementById("auth-screen").style.display = "none";
+    document.getElementById("workspace-screen").style.display = "block";
+    updateDutyHeader();
+
+    const box = document.getElementById("duty-content");
+    if (!booking) {
+      activeBookingId = "";
+      box.innerHTML = `
+        <div style="text-align:center; padding:16px 6px; color:var(--muted);">
+          <div style="font-size:1rem; font-weight:700; color:#fff; margin-bottom:6px;">No Active Duty Assigned</div>
+          <div style="font-size:0.82rem;">Completed sessions: ${completedCount}. Create a booking from the customer app to test live duty.</div>
+        </div>
+      `;
+      return;
+    }
+
+    activeBookingId = booking.bookingId;
+    const trainLine = (booking.trainNo || booking.coach || booking.seat)
+      ? `<div class="row-info"><span>Train / Coach / Seat</span>Train ${booking.trainNo || "-"} • Coach ${booking.coach || "-"} • Seat ${booking.seat || "-"}</div>`
+      : "";
+
+    let stepHtml = "";
+    if (booking.status === "confirmed") {
+      stepHtml = `
+        <input type="tel" id="in-start-otp" maxlength="4" placeholder="Enter 4-Digit Start OTP" style="text-align:center; font-size:1.3rem; letter-spacing:4px;" />
+        <button class="btn green" onclick="startTrip()">Verify Start OTP & Begin ✅</button>
+      `;
+    } else if (booking.status === "in_progress") {
+      stepHtml = `
+        <input type="tel" id="in-drop-otp" maxlength="4" placeholder="Enter 4-Digit Drop OTP" style="text-align:center; font-size:1.3rem; letter-spacing:4px;" />
+        <button class="btn red" onclick="endTrip()">Verify Drop OTP & Complete 🧾</button>
+      `;
+    }
+
+    box.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <strong style="color:var(--y);">${booking.bookingId}</strong>
+        <span style="font-size:0.75rem; font-weight:800; color:var(--green);">${booking.status.toUpperCase()}</span>
+      </div>
+      <div class="row-info"><span>Station</span>${booking.station || "Station"}</div>
+      <div class="row-info"><span>Pickup → Drop</span>${booking.pickup} → ${booking.drop}</div>
+      ${trainLine}
+      <div class="row-info"><span>Fixed Fare & Bags</span>₹${booking.total} • ${booking.bags} Bag(s)</div>
+      <a class="call-link" href="tel:+91${booking.customerPhone}">📞 Call Customer (+91 ${booking.customerPhone})</a>
+      ${stepHtml}
+    `;
+  }
+
+  async function startTrip() {
+    const otp = document.getElementById("in-start-otp").value.trim();
+    if (otp.length !== 4) return alert("Enter 4-digit Start OTP");
+    const r = await api("/booking/start", { method: "POST", body: JSON.stringify({ bookingId: activeBookingId, otp }) });
+    if (!r.ok) return alert(r.msg || "Invalid OTP");
+    alert("Service started");
+    await refreshDuty();
+  }
+
+  async function endTrip() {
+    const dropOtp = document.getElementById("in-drop-otp").value.trim();
+    if (dropOtp.length !== 4) return alert("Enter 4-digit Drop OTP");
+    const r = await api("/booking/end", { method: "POST", body: JSON.stringify({ bookingId: activeBookingId, dropOtp }) });
+    if (!r.ok) return alert(r.msg || "Invalid Drop OTP");
+    alert(`Trip completed! Fixed fare: ₹${r.bill.totalAmount}`);
+    await refreshDuty();
+  }
+
+  function switchPorter() {
+    localStorage.removeItem("lb_porter_phone");
+    currentPorter = null;
+    document.getElementById("workspace-screen").style.display = "none";
+    document.getElementById("auth-screen").style.display = "block";
+  }
+
+  (function init() {
+    const saved = localStorage.getItem("lb_porter_phone");
+    if (saved) {
+      document.getElementById("login-phone").value = saved;
+      loginPorter();
+    }
+  })();
 </script>
 </body>
 </html>
