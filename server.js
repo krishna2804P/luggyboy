@@ -138,8 +138,9 @@ app.patch('/api/porters/:id/toggle', (req, res) => {
    4. BOOKING ENGINE (Broadcast + FCFS Accept)
 ══════════════════════════════════════════════════════════ */
 app.post('/api/booking', (req, res) => {
-  const { userPhone, pickup, drop, bags, luggageType, distanceKm, couponCode } = req.body;
+   const { userPhone, station, pickup, drop, bags, luggageType, distanceKm, couponCode, trainNo, coach, seat } = req.body;
 
+   
   if (!userPhone || !pickup || !drop) return res.status(400).json({ ok: false, msg: 'Missing details' });
 
   // Fraud & Duplicate Check
@@ -164,11 +165,13 @@ app.post('/api/booking', (req, res) => {
   const bId = 'LB' + Math.floor(10000 + Math.random() * 90000);
   const eta = Math.max(2, Math.ceil((distanceKm || 1) * 3));
 
-  const booking = {
-    bookingId: bId, customerPhone: userPhone, pickup, drop, distanceKm: parseFloat(distanceKm)||0, bags, luggageType,
-    base, distCost, bagCost, heavy, total: Math.max(30, total), discount, eta,
-    status: 'pending', assignedPorter: null, startOtp: null, createdAt: Date.now()
-  };
+   const booking = {
+  bookingId: bId, customerPhone: userPhone, station: station || '', pickup, drop,
+  trainNo: trainNo || '', coach: coach || '', seat: seat || '',
+  distanceKm: parseFloat(distanceKm) || 0, bags, luggageType,
+  base, distCost, bagCost, heavy, total: Math.max(30, total), discount, eta,
+  status: 'pending', assignedPorter: null, startOtp: null, dropOtp: null, createdAt: Date.now()
+};
   
   DB.bookings.push(booking);
   saveDB();
@@ -184,6 +187,7 @@ app.post('/api/booking', (req, res) => {
 app.post('/api/booking/accept', (req, res) => {
   const { bookingId, porterId } = req.body;
   const booking = DB.bookings.find(b => b.bookingId === bookingId);
+   
   const porter = DB.porters.find(p => p.id === porterId);
 
   if (!booking || !porter) return res.status(404).json({ ok: false, msg: 'Not found' });
@@ -193,7 +197,9 @@ app.post('/api/booking/accept', (req, res) => {
     return res.status(409).json({ ok: false, msg: 'Too late! Another porter accepted this.' });
   }
 
-  booking.startOtp = Math.floor(1000 + Math.random() * 9000).toString();
+   booking.startOtp = Math.floor(1000 + Math.random() * 9000).toString();
+   booking.dropOtp  = Math.floor(1000 + Math.random() * 9000).toString();
+   
   booking.status = 'confirmed';
   booking.assignedPorter = { id: porter.id, name: porter.name, phone: porter.phone, rating: porter.rating };
   saveDB();
@@ -225,13 +231,18 @@ app.post('/api/booking/status', (req, res) => {
 });
 
 app.post('/api/booking/end', (req, res) => {
-  const b = DB.bookings.find(x => x.bookingId === req.body.bookingId);
+  const { bookingId, dropOtp } = req.body;
+  const b = DB.bookings.find(x => x.bookingId === bookingId);
   if (!b || b.status !== 'in_progress') return res.status(400).json({ ok: false, msg: 'Trip not in progress' });
-  
+  if (dropOtp && b.dropOtp && b.dropOtp !== dropOtp) return res.status(400).json({ ok: false, msg: 'Wrong Drop OTP! Ask customer.' });
+
   b.status = 'completed'; b.endedAt = Date.now();
   const mins = Math.max(1, Math.ceil((b.endedAt - b.startedAt) / 60000));
-  b.bill = { durationMins: mins, baseFare: 50, timeCharge: mins * 2, totalAmount: 50 + (mins * 2) };
-  if(b.assignedPorter) { const p = DB.porters.find(x => x.id === b.assignedPorter.id); if(p) p.trips += 1; }
+  b.bill = { durationMins: mins, baseFare: b.base || 50, totalAmount: b.total };
+  if (b.assignedPorter) {
+    const p = DB.porters.find(x => x.id === b.assignedPorter.id);
+    if (p) p.trips += 1;
+  }
   saveDB();
   res.json({ ok: true, bill: b.bill, msg: 'Trip Ended Successfully' });
 });
