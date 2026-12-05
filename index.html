@@ -530,7 +530,7 @@
     return String(Math.floor(1000 + Math.random() * 9000));
   }
 
-  function createBooking() {
+async function createBooking() {
     const station = document.getElementById("b-station").value;
     const pickup = document.getElementById("b-pickup").value.trim() || "Platform 1";
     const drop = document.getElementById("b-drop").value.trim() || "Main Exit";
@@ -560,6 +560,32 @@
       }
     };
 
+    // Backend mein save + Porter assign (fallback to demo agar server sleep mein ho)
+    const userObj = JSON.parse(localStorage.getItem("lb_user") || '{"phone":"9876543210"}');
+    try {
+      const res1 = await api("/booking", {
+        method: "POST",
+        body: JSON.stringify({
+          userPhone: userObj.phone, station, pickup, drop,
+          bags: fare.bags, distanceKm: fare.km, couponCode: appliedCoupon || null,
+          trainNo: train, coach, seat
+        })
+      });
+      if (res1.ok && res1.porters && res1.porters.length) {
+        const res2 = await api("/booking/accept", {
+          method: "POST",
+          body: JSON.stringify({ bookingId: res1.booking.bookingId, porterId: res1.porters[0].id })
+        });
+        if (res2.ok) {
+          activeBooking.id = res2.booking.bookingId;
+          activeBooking.startOtp = res2.booking.startOtp;
+          activeBooking.dropOtp = res2.booking.dropOtp;
+          activeBooking.porter.name = res2.porter.name;
+          activeBooking.porter.phone = "+" + res2.porter.phone;
+        }
+      }
+    } catch {}
+
     // Populate Active View
     document.getElementById("act-id").textContent = activeBooking.id;
     document.getElementById("act-status").textContent = "PORTER ASSIGNED";
@@ -588,7 +614,6 @@
     document.getElementById("view-active").style.display = "block";
     toast("✅ Verified Porter Assigned!");
   }
-
   // ================== FEATURE 2: START & DROP OTP VERIFY ==================
   function verifyStartOTP() {
     const val = document.getElementById("in-start-otp").value.trim();
