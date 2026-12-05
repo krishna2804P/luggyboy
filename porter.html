@@ -32,12 +32,19 @@
     .card { background: var(--bk2); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
     .sec-title { font-size: 0.8rem; font-weight: 800; text-transform: uppercase; color: var(--y); letter-spacing: 0.6px; margin-bottom: 10px; }
 
-    label { display: block; font-size: 0.75rem; color: var(--muted); text-transform: uppercase; font-weight: 700; margin-bottom: 6px; margin-top: 10px; }
-    input, select {
-      width: 100%; padding: 12px; background: var(--bk3); border: 1.5px solid var(--border);
-      color: var(--wh); border-radius: 10px; font-size: 0.92rem; outline: none;
+    label { display: block; font-size: 0.74rem; color: var(--muted); text-transform: uppercase; font-weight: 700; margin-bottom: 6px; margin-top: 10px; }
+    input, select, textarea {
+      width: 100%; padding: 11px 12px; background: var(--bk3); border: 1.5px solid var(--border);
+      color: var(--wh); border-radius: 10px; font-size: 0.9rem; outline: none; font-family: 'Outfit', sans-serif;
     }
-    input:focus, select:focus { border-color: var(--y); }
+    input:focus, select:focus, textarea:focus { border-color: var(--y); }
+
+    .consent-box {
+      display: flex; align-items: flex-start; gap: 8px; margin-top: 12px;
+      background: var(--bk3); padding: 10px; border-radius: 10px; border: 1px solid var(--border);
+      font-size: 0.76rem; color: var(--muted); line-height: 1.4;
+    }
+    .consent-box input { width: auto; margin-top: 2px; }
 
     .btn {
       width: 100%; padding: 12px; border: none; border-radius: 10px;
@@ -50,17 +57,22 @@
     .btn.ghost { background: var(--bk3); color: var(--muted); border: 1px solid var(--border); }
 
     .id-card {
+      display: flex; align-items: center; gap: 12px;
       background: linear-gradient(135deg, #161B26, #10141C);
       border: 1.5px solid rgba(250, 204, 21, 0.45);
       border-radius: 14px; padding: 14px; margin-bottom: 12px;
     }
-    .id-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .p-photo {
+      width: 54px; height: 54px; border-radius: 50%; object-fit: cover;
+      background: var(--y); color: #000; display: flex; align-items: center;
+      justify-content: center; font-weight: 900; font-size: 1.1rem; flex-shrink: 0; border: 2px solid var(--y);
+    }
     .verified-pill {
       background: rgba(34, 197, 94, 0.15); color: var(--green); border: 1px solid rgba(34, 197, 94, 0.35);
-      padding: 3px 9px; border-radius: 999px; font-size: 0.7rem; font-weight: 800;
+      padding: 2px 8px; border-radius: 999px; font-size: 0.68rem; font-weight: 800;
     }
-    .id-name { font-size: 1.1rem; font-weight: 800; }
-    .id-meta { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+    .id-name { font-size: 1.05rem; font-weight: 800; }
+    .id-meta { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
 
     .duty-bar {
       display: flex; justify-content: space-between; align-items: center;
@@ -80,14 +92,18 @@
       background: var(--bk3); border: 1px solid rgba(250, 204, 21, 0.35);
       border-radius: 12px; padding: 12px; margin-bottom: 10px;
     }
-    .req-head { display: flex; justify-content: space-between; font-weight: 800; font-size: 0.9rem; margin-bottom: 6px; }
-    .req-fare { color: var(--y); font-family: 'Syne', sans-serif; }
+    .req-head { display: flex; justify-content: space-between; font-weight: 800; font-size: 0.92rem; margin-bottom: 6px; }
+    .req-fare { color: var(--y); font-family: 'Syne', sans-serif; font-size: 1.05rem; }
     .req-detail { font-size: 0.82rem; color: var(--muted); line-height: 1.45; margin-bottom: 10px; }
     .req-actions { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; }
     .req-actions button { margin-top: 0; padding: 10px; font-size: 0.8rem; }
 
     .row-info { font-size: 0.88rem; margin-bottom: 9px; line-height: 1.45; }
     .row-info span { color: var(--muted); font-size: 0.72rem; display: block; text-transform: uppercase; font-weight: 700; }
+    .locked-box {
+      background: var(--bk3); border: 1px dashed var(--border); color: var(--muted);
+      padding: 10px; border-radius: 10px; font-size: 0.8rem; margin-bottom: 10px;
+    }
     .call-link {
       display: block; text-align: center; text-decoration: none;
       background: var(--bk3); color: var(--wh); border: 1px solid var(--border);
@@ -108,6 +124,7 @@
     <p>VERIFIED PORTER PARTNER CONSOLE</p>
   </div>
 
+  <!-- AUTH / ONBOARDING CARD -->
   <div id="auth-screen" class="card">
     <div class="tabs">
       <button class="tab-btn active" id="tab-login" onclick="switchAuthTab('login')">Partner Login</button>
@@ -121,7 +138,7 @@
     </div>
 
     <div id="form-join" style="display:none;">
-      <label>Full Name *</label>
+      <label>Full Name (As per ID) *</label>
       <input type="text" id="reg-name" placeholder="e.g. Deepak Verma" />
 
       <label>Mobile Number (10 digits) *</label>
@@ -135,21 +152,49 @@
         <option value="Ujjain Junction (UJN)">Ujjain Junction (UJN)</option>
       </select>
 
-      <label>Badge / ID Tag (Optional)</label>
-      <input type="text" id="reg-badge" placeholder="LB-IND-109" />
+      <label>ID Type & Badge / ID Number *</label>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <select id="reg-id-type">
+          <option value="Coolie Badge">Coolie Badge</option>
+          <option value="Aadhaar Last 4">Aadhaar Last 4</option>
+          <option value="Voter / DL ID">Voter / DL ID</option>
+        </select>
+        <input type="text" id="reg-id-ref" placeholder="Badge / Last 4 digits" />
+      </div>
+
+      <label>EV / Cart Number (If using EV)</label>
+      <input type="text" id="reg-ev" placeholder="e.g. MP09-EV-305 or Cart Only" />
+
+      <label>Porter Photo (Optional)</label>
+      <input type="file" id="reg-photo" accept="image/*" style="padding:8px;" />
+
+      <label>Emergency Contact Number (10 digits) *</label>
+      <input type="tel" id="reg-emerg" placeholder="Family / Emergency No." maxlength="10" inputmode="numeric" />
+
+      <label>Porter Badge Tag (Optional)</label>
+      <input type="text" id="reg-badge" placeholder="Auto: LB-IND-..." />
+
+      <div class="consent-box">
+        <input type="checkbox" id="reg-consent" />
+        <span>I confirm my details are true, I will handle luggage safely with Start/Drop OTP, and any violation/misconduct is subject to platform rules.</span>
+      </div>
 
       <button class="btn green" onclick="registerPorter()">Register & Get Verified ID →</button>
     </div>
   </div>
 
+  <!-- WORKSPACE SCREEN -->
   <div id="workspace-screen">
     <div class="id-card">
-      <div class="id-top">
-        <span style="font-size:0.74rem; color:var(--y); font-weight:800;" id="card-badge">BADGE #LB-IND-101</span>
-        <span class="verified-pill">✅ VERIFIED PARTNER</span>
+      <div class="p-photo" id="p-photo-box">RK</div>
+      <div style="flex:1;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:0.72rem; color:var(--y); font-weight:800;" id="card-badge">BADGE #LB-IND-101</span>
+          <span class="verified-pill">✅ VERIFIED</span>
+        </div>
+        <div class="id-name" id="card-name">Ravi Kumar</div>
+        <div class="id-meta" id="card-meta">Indore Junction • EV: MP09-EV-104</div>
       </div>
-      <div class="id-name" id="card-name">Ravi Kumar</div>
-      <div class="id-meta" id="card-meta">Indore Junction (INDB) • +91 6267293870</div>
     </div>
 
     <div class="duty-bar">
@@ -181,10 +226,39 @@
       </div>
     </div>
 
-    <!-- ACTIVE DUTY OR INCOMING BOOKING REQUESTS -->
+    <!-- ACTIVE DUTY OR INCOMING REQUESTS -->
     <div class="card">
       <div id="duty-content"></div>
       <button class="btn outline" style="margin-top:10px; padding:9px; font-size:0.78rem;" onclick="refreshDuty()">↻ Refresh Queue</button>
+    </div>
+
+    <!-- POST-TRIP CUSTOMER RATING & ISSUE REPORT -->
+    <div id="post-trip-card" class="card" style="display:none; border-color:var(--green);">
+      <div class="sec-title">Trip Completed — Rate Customer & Report Issue</div>
+      <div style="font-size:0.82rem; color:var(--muted); margin-bottom:8px;">Booking: <strong id="rate-bid" style="color:#fff;"></strong></div>
+
+      <label>Customer Rating (1–5)</label>
+      <select id="p-rate-val">
+        <option value="5">⭐⭐⭐⭐⭐ (5 - Smooth & Cooperative)</option>
+        <option value="4">⭐⭐⭐⭐ (4 - Good)</option>
+        <option value="3">⭐⭐⭐ (3 - Average)</option>
+        <option value="2">⭐⭐ (2 - Difficult)</option>
+        <option value="1">⭐ (1 - Dispute / Misbehavior)</option>
+      </select>
+
+      <label>Any issue with customer?</label>
+      <select id="p-issue-tag">
+        <option value="No Issue">No Issue</option>
+        <option value="False Claim / Dispute">False Claim / Dispute</option>
+        <option value="Extra / Undeclared Bags">Extra / Undeclared Bags</option>
+        <option value="Unreachable / Late at Pickup">Unreachable / Late at Pickup</option>
+        <option value="Payment / Behavior Issue">Payment / Behavior Issue</option>
+      </select>
+
+      <label>Note / Proof Details (Optional)</label>
+      <textarea id="p-rate-note" rows="2" placeholder="Write any detail for safety record..."></textarea>
+
+      <button class="btn green" onclick="submitPorterFeedback()">Submit Rating & Log →</button>
     </div>
 
     <!-- RECENT TRIPS LOG -->
@@ -193,7 +267,7 @@
       <div id="recent-trips-box" style="font-size:0.82rem; color:var(--muted);">No completed trips yet.</div>
     </div>
 
-    <button class="btn red" style="margin-top:0; padding:11px; font-size:0.82rem;" onclick="sendSOS()">🚨 SOS / Station Help</button>
+    <button class="btn red" style="margin-top:0; padding:11px; font-size:0.82rem;" onclick="openPorterHelp()">🆘 Help / SOS Support</button>
     <button class="btn ghost" style="margin-top:8px; padding:10px; font-size:0.8rem;" onclick="switchPorter()">Switch Porter Account</button>
   </div>
 </div>
@@ -204,8 +278,18 @@
 
   let currentPorter = null;
   let activeBookingId = "";
+  let lastCompletedBid = "";
+  let uploadedPhotoData = "";
   let skippedIds = new Set();
   let pollTimer = null;
+
+  document.getElementById("reg-photo").addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => { uploadedPhotoData = String(reader.result || ""); };
+    reader.readAsDataURL(file);
+  });
 
   async function api(path, options = {}) {
     const res = await fetch("/api" + path, {
@@ -239,19 +323,32 @@
     const name = document.getElementById("reg-name").value.trim();
     const phone = document.getElementById("reg-phone").value.trim().replace(/\D/g, "");
     const area = document.getElementById("reg-area").value;
+    const idType = document.getElementById("reg-id-type").value;
+    const idRef = document.getElementById("reg-id-ref").value.trim();
+    const evNumber = document.getElementById("reg-ev").value.trim().toUpperCase();
+    const emergencyPhone = document.getElementById("reg-emerg").value.trim().replace(/\D/g, "");
     const badgeId = document.getElementById("reg-badge").value.trim().toUpperCase();
+    const consentAccepted = document.getElementById("reg-consent").checked;
 
-    if (!name || phone.length !== 10) return alert("Enter name and valid 10-digit mobile number");
+    if (!name || phone.length !== 10 || !idRef || emergencyPhone.length !== 10) {
+      return alert("Please fill Name, 10-digit Phone, ID/Badge No., and 10-digit Emergency Contact");
+    }
+    if (!consentAccepted) {
+      return alert("Please accept the safety & responsibility declaration");
+    }
 
     const r = await api("/porters/register", {
       method: "POST",
-      body: JSON.stringify({ name, phone, area, badgeId })
+      body: JSON.stringify({
+        name, phone, area, idType, idRef, evNumber,
+        emergencyPhone, badgeId, photo: uploadedPhotoData, consentAccepted
+      })
     });
     if (!r.ok) return alert(r.msg || "Registration failed");
 
     currentPorter = r.porter;
     localStorage.setItem("lb_porter_phone", phone);
-    alert("Verified Porter ID created: " + r.porter.badgeId);
+    alert("Verified Porter Profile Created: " + r.porter.badgeId);
     await refreshDuty();
     startPolling();
   }
@@ -272,7 +369,7 @@
       if (currentPorter && !document.getElementById("in-start-otp") && !document.getElementById("in-drop-otp")) {
         refreshDuty();
       }
-    }, 4000);
+    }, 3500);
   }
 
   async function toggleDuty() {
@@ -299,14 +396,21 @@
 
     document.getElementById("card-badge").textContent = "BADGE #" + (currentPorter.badgeId || currentPorter.id);
     document.getElementById("card-name").textContent = currentPorter.name;
-    document.getElementById("card-meta").textContent = `${currentPorter.area} • +${currentPorter.phone}`;
+    document.getElementById("card-meta").textContent = `${currentPorter.area} • EV: ${currentPorter.evNumber || "Cart Only"}`;
+
+    const photoBox = document.getElementById("p-photo-box");
+    if (currentPorter.photo) {
+      photoBox.innerHTML = `<img src="${currentPorter.photo}" alt="Porter" style="width:100%;height:100%;border-radius:50%;object-fit:cover;" />`;
+    } else {
+      photoBox.textContent = (currentPorter.name || "LB").slice(0, 2).toUpperCase();
+    }
+
     document.getElementById("stat-earnings").textContent = "₹" + (currentPorter.earnings || 0);
     document.getElementById("stat-trips").textContent = currentPorter.trips || 0;
 
     const done = Math.min(DAILY_TARGET, currentPorter.trips || 0);
-    const pct = Math.round((done / DAILY_TARGET) * 100);
     document.getElementById("goal-text").textContent = `${done} / ${DAILY_TARGET} Trips`;
-    document.getElementById("goal-bar").style.width = pct + "%";
+    document.getElementById("goal-bar").style.width = Math.round((done / DAILY_TARGET) * 100) + "%";
   }
 
   function renderRecentTrips(trips) {
@@ -331,48 +435,54 @@
 
     const box = document.getElementById("duty-content");
 
-    // 1. If porter already has an active duty, show duty & OTP controls
+    // Active duty flow (Rapido-style location reveal)
     if (booking) {
       activeBookingId = booking.bookingId;
       const trainLine = (booking.trainNo || booking.coach || booking.seat)
         ? `<div class="row-info"><span>Train / Coach / Seat</span>Train ${booking.trainNo || "-"} • Coach ${booking.coach || "-"} • Seat ${booking.seat || "-"}</div>`
         : "";
 
-      let stepHtml = "";
       if (booking.status === "confirmed") {
-        stepHtml = `
+        // Before Start OTP: show Customer Pickup Location only, lock Drop Location
+        box.innerHTML = `
+          <div class="sec-title">Step 1: Reach Customer Pickup</div>
+          <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+            <strong style="color:var(--y);">${booking.bookingId}</strong>
+            <span style="font-size:0.75rem; font-weight:800; color:var(--y);">PICKUP ONLY</span>
+          </div>
+          <div class="row-info"><span>Customer Pickup Location</span><strong>${booking.pickup}</strong> (${booking.station})</div>
+          <div class="locked-box">🔒 Drop Location unlocks after Start OTP verification</div>
+          ${trainLine}
+          <div class="row-info"><span>Fare & Bags</span>₹${booking.total} • ${booking.bags} Bag(s)</div>
+          <a class="call-link" href="tel:+91${booking.customerPhone}">📞 Call Customer (+91 ${booking.customerPhone})</a>
           <input type="tel" id="in-start-otp" maxlength="4" placeholder="Enter 4-Digit Start OTP" style="text-align:center; font-size:1.3rem; letter-spacing:4px;" />
-          <button class="btn green" onclick="startTrip()">Verify Start OTP & Begin ✅</button>
+          <button class="btn green" onclick="startTrip()">Verify Start OTP & Unlock Drop ✅</button>
         `;
       } else if (booking.status === "in_progress") {
-        stepHtml = `
+        // After Start OTP: reveal Main Drop Location
+        box.innerHTML = `
+          <div class="sec-title">Step 2: Deliver to Drop Location</div>
+          <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+            <strong style="color:var(--y);">${booking.bookingId}</strong>
+            <span style="font-size:0.75rem; font-weight:800; color:var(--green);">IN PROGRESS</span>
+          </div>
+          <div class="row-info"><span>Pickup</span>${booking.pickup}</div>
+          <div class="row-info"><span>Main Drop Location</span><strong style="color:var(--y);">${booking.drop}</strong></div>
+          ${trainLine}
+          <a class="call-link" href="tel:+91${booking.customerPhone}">📞 Call Customer (+91 ${booking.customerPhone})</a>
           <input type="tel" id="in-drop-otp" maxlength="4" placeholder="Enter 4-Digit Drop OTP" style="text-align:center; font-size:1.3rem; letter-spacing:4px;" />
-          <button class="btn red" onclick="endTrip()">Verify Drop OTP & End Trip 🧾</button>
+          <button class="btn red" onclick="endTrip()">Verify Drop OTP & Complete Trip 🧾</button>
         `;
       }
-
-      box.innerHTML = `
-        <div class="sec-title">Active Assigned Duty</div>
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-          <strong style="color:var(--y);">${booking.bookingId}</strong>
-          <span style="font-size:0.75rem; font-weight:800; color:var(--green);">${booking.status.toUpperCase()}</span>
-        </div>
-        <div class="row-info"><span>Station</span>${booking.station || "Station"}</div>
-        <div class="row-info"><span>Pickup → Drop</span>${booking.pickup} → ${booking.drop}</div>
-        ${trainLine}
-        <div class="row-info"><span>Fixed Fare & Bags</span>₹${booking.total} • ${booking.bags} Bag(s)</div>
-        <a class="call-link" href="tel:+91${booking.customerPhone}">📞 Call Customer (+91 ${booking.customerPhone})</a>
-        ${stepHtml}
-      `;
       return;
     }
 
-    // 2. Otherwise show incoming pending booking requests
+    // No active duty -> show incoming pending requests (only fare + basic summary first)
     activeBookingId = "";
     const visibleReqs = pendingRequests.filter(r => !skippedIds.has(r.bookingId));
 
     if (!currentPorter.active) {
-      box.innerHTML = `<div style="text-align:center; padding:12px; color:var(--muted);">You are currently <strong>OFF DUTY</strong>. Go online to receive bookings.</div>`;
+      box.innerHTML = `<div style="text-align:center; padding:12px; color:var(--muted);">You are currently <strong>OFF DUTY</strong>. Go online to receive requests.</div>`;
       return;
     }
 
@@ -380,15 +490,14 @@
       box.innerHTML = `
         <div class="sec-title">Incoming Booking Requests</div>
         <div style="text-align:center; padding:12px; color:var(--muted); font-size:0.84rem;">
-          Waiting for new station bookings... Create a booking on Customer App to test.
+          No pending request right now. Tap <strong>Refresh Queue</strong> or book from customer screen.
         </div>
       `;
       return;
     }
 
-    box.innerHTML = `<div class="sec-title">Incoming Booking Requests (${visibleReqs.length})</div>` + visibleReqs.map(req => {
-      const dirTxt = req.direction === "to_gate" ? "Platform → Gate/Parking" : "Gate/Parking → Platform";
-      const trainTxt = req.trainNo ? `<br>🚆 Train: <b>${req.trainNo}</b> | Coach: <b>${req.coach || "-"}</b>` : "";
+    box.innerHTML = `<div class="sec-title">Incoming Requests (${visibleReqs.length})</div>` + visibleReqs.map(req => {
+      const dirTxt = req.direction === "to_gate" ? "Platform ↔ Gate/Parking" : "Gate/Parking ↔ Platform";
       return `
         <div class="req-card">
           <div class="req-head">
@@ -396,9 +505,8 @@
             <span class="req-fare">₹${req.total}</span>
           </div>
           <div class="req-detail">
-            ${dirTxt}<br>
-            📍 ${req.pickup} → 🏁 ${req.drop}<br>
-            🧳 ${req.bags} Bag(s) • 📏 ${req.distanceKm} km${trainTxt}
+            Fixed Payout: <strong>₹${req.total}</strong> • ${dirTxt}<br>
+            🧳 ${req.bags} Bag(s) • 📏 ${req.distanceKm} km
           </div>
           <div class="req-actions">
             <button class="btn green" onclick="acceptRequest('${req.bookingId}')">✅ Accept Duty</button>
@@ -420,7 +528,7 @@
       await refreshDuty();
       return;
     }
-    alert(`Duty Accepted (${bookingId})! Ask customer for Start OTP.`);
+    alert(`Accepted ${bookingId}! Pickup location unlocked. Get Start OTP from customer.`);
     await refreshDuty();
   }
 
@@ -433,24 +541,51 @@
     const otp = document.getElementById("in-start-otp").value.trim();
     if (otp.length !== 4) return alert("Enter 4-digit Start OTP");
     const r = await api("/booking/start", { method: "POST", body: JSON.stringify({ bookingId: activeBookingId, otp }) });
-    if (!r.ok) return alert(r.msg || "Invalid OTP");
-    alert("Service started");
+    if (!r.ok) return alert(r.msg || "Invalid Start OTP");
+    alert("Start OTP verified! Main drop location is now visible.");
     await refreshDuty();
   }
 
   async function endTrip() {
     const dropOtp = document.getElementById("in-drop-otp").value.trim();
     if (dropOtp.length !== 4) return alert("Enter 4-digit Drop OTP");
-    const r = await api("/booking/end", { method: "POST", body: JSON.stringify({ bookingId: activeBookingId, dropOtp }) });
+    const completedId = activeBookingId;
+    const r = await api("/booking/end", { method: "POST", body: JSON.stringify({ bookingId: completedId, dropOtp }) });
     if (!r.ok) return alert(r.msg || "Invalid Drop OTP");
-    alert(`Trip completed! Bill: ₹${r.bill.totalAmount}`);
+
+    lastCompletedBid = completedId;
+    document.getElementById("rate-bid").textContent = completedId;
+    document.getElementById("post-trip-card").style.display = "block";
+    alert(`Trip Completed! Bill: ₹${r.bill.totalAmount}`);
     await refreshDuty();
   }
 
-  function sendSOS() {
+  async function submitPorterFeedback() {
+    const rating = Number(document.getElementById("p-rate-val").value || 5);
+    const issueTag = document.getElementById("p-issue-tag").value;
+    const comment = document.getElementById("p-rate-note").value.trim();
+
+    await api("/feedback", {
+      method: "POST",
+      body: JSON.stringify({
+        bookingId: lastCompletedBid,
+        fromRole: "porter",
+        rating,
+        issueTag,
+        comment
+      })
+    });
+
+    document.getElementById("p-rate-note").value = "";
+    document.getElementById("p-issue-tag").value = "No Issue";
+    document.getElementById("post-trip-card").style.display = "none";
+    alert("Rating & safety log saved.");
+  }
+
+  function openPorterHelp() {
     const pName = currentPorter ? currentPorter.name : "Porter";
     const pPhone = currentPorter ? currentPorter.phone : "";
-    const msg = `🚨 SOS / Station Assistance Needed\nPorter: ${pName} (${pPhone})\nActive Booking: ${activeBookingId || "None"}`;
+    const msg = `Luggy Boy — Porter Help / SOS\nPorter: ${pName} (+${pPhone})\nBooking: ${activeBookingId || lastCompletedBid || "None"}\nNeed station/dispute assistance.`;
     window.open(`https://wa.me/${SUPPORT_WA}?text=${encodeURIComponent(msg)}`, "_blank");
   }
 
@@ -459,6 +594,7 @@
     localStorage.removeItem("lb_porter_phone");
     currentPorter = null;
     skippedIds.clear();
+    document.getElementById("post-trip-card").style.display = "none";
     document.getElementById("workspace-screen").style.display = "none";
     document.getElementById("auth-screen").style.display = "block";
   }
