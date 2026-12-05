@@ -50,12 +50,12 @@
     .card-title { font-size: 1.05rem; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; }
 
     label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; margin-top: 12px; font-weight: 600; }
-    input, select {
+    input, select, textarea {
       width: 100%; background: var(--card-2); color: var(--text);
       border: 1px solid var(--border); border-radius: 10px;
       padding: 11px 12px; font-size: 0.92rem; outline: none;
     }
-    input:focus, select:focus { border-color: var(--yellow); }
+    input:focus, select:focus, textarea:focus { border-color: var(--yellow); }
 
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .grid-3 { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; }
@@ -78,10 +78,7 @@
       width: 100%; height: 220px; border-radius: 12px;
       border: 1px solid var(--border); margin-top: 12px; overflow: hidden; z-index: 1;
     }
-    .map-meta {
-      display: flex; justify-content: space-between; font-size: 0.76rem; color: var(--muted);
-      margin-top: 6px;
-    }
+    .map-meta { display: flex; justify-content: space-between; font-size: 0.76rem; color: var(--muted); margin-top: 6px; }
 
     .btn-full {
       width: 100%; background: var(--yellow); color: #000; border: none;
@@ -120,11 +117,11 @@
 
     .porter-box { display: flex; align-items: center; gap: 12px; background: var(--card-2); padding: 12px; border-radius: 12px; margin-top: 10px; }
     .porter-avatar {
-      width: 46px; height: 46px; border-radius: 50%; background: var(--yellow); color: #000;
-      display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 1.1rem; flex-shrink: 0;
+      width: 50px; height: 50px; border-radius: 50%; background: var(--yellow); color: #000;
+      display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 1.1rem; flex-shrink: 0; overflow: hidden;
     }
+    .porter-avatar img { width: 100%; height: 100%; object-fit: cover; }
 
-    /* Digital Bill */
     .bill-card {
       background: #0F131C; border: 1.5px solid var(--green); border-radius: 14px;
       padding: 16px; margin-top: 12px; text-align: left;
@@ -132,6 +129,11 @@
     .bill-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px dashed var(--border); padding-bottom: 10px; margin-bottom: 10px; }
     .bill-line { display: flex; justify-content: space-between; font-size: 0.84rem; color: var(--muted); margin-bottom: 6px; }
     .bill-total { display: flex; justify-content: space-between; font-size: 1.15rem; font-weight: 900; color: var(--green); border-top: 1px solid var(--border); padding-top: 8px; margin-top: 8px; }
+
+    .rating-box {
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px; margin-top: 12px; text-align: left;
+    }
 
     #toast {
       position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
@@ -177,6 +179,7 @@
     <div class="brand">LUGGY <span>BOY</span></div>
     <div class="nav-actions">
       <button class="btn-sm btn-install" id="btn-pwa-install" onclick="installPWA()">📲 Install</button>
+      <button class="btn-sm" onclick="openCustomerHelp()">🆘 Help</button>
       <button class="btn-sm" id="btn-lang" onclick="toggleLang()">हिन्दी</button>
       <button class="btn-sm" id="nav-user" onclick="logout()">👤 Logout</button>
     </div>
@@ -269,7 +272,6 @@
 
       <div id="act-route" style="font-size:0.88rem; color:var(--muted); line-height:1.5;"></div>
 
-      <!-- Waiting Card (before porter accepts) -->
       <div id="box-waiting" class="otp-card">
         <div style="font-size:0.9rem; font-weight:800; color:var(--yellow);">⏳ Request Sent to Active Porters</div>
         <div style="font-size:0.78rem; color:var(--muted); margin-top:6px;">
@@ -277,13 +279,13 @@
         </div>
       </div>
 
-      <!-- Assigned Porter Card -->
       <div id="box-porter-info" style="display:none;">
         <div class="porter-box">
           <div class="porter-avatar" id="p-avatar">RK</div>
           <div style="flex:1;">
             <div style="font-weight:700;" id="p-name">Ravi Kumar</div>
-            <div style="font-size:0.8rem; color:var(--muted);" id="p-meta">Badge #LB-IND-101 • ⭐ 4.9 • Verified</div>
+            <div style="font-size:0.78rem; color:var(--muted);" id="p-meta">Badge #LB-IND-101 • ⭐ 4.9 • Verified</div>
+            <div style="font-size:0.78rem; color:var(--yellow); font-weight:700; margin-top:2px;" id="p-ev">EV / Cart: MP09-EV-104</div>
           </div>
           <a id="p-call" href="tel:+916267293870" class="btn-sm" style="text-decoration:none;">📞 Call</a>
         </div>
@@ -311,15 +313,15 @@
         </div>
       </div>
 
-      <!-- DIGITAL BILL + UPI PAYMENT (AFTER TRIP ENDS) -->
+      <!-- DIGITAL BILL + UPI + RATING + ISSUE -->
       <div id="box-pay" style="display:none;">
-        <div class="bill-card" id="digital-bill-box">
+        <div class="bill-card">
           <div class="bill-head">
             <div>
               <div style="font-weight:900; font-size:0.95rem; color:var(--yellow);">LUGGY BOY DIGITAL BILL</div>
               <div style="font-size:0.74rem; color:var(--muted);" id="bill-inv">INV-LB00000</div>
             </div>
-            <span class="badge badge-g">PAID / DUE</span>
+            <span class="badge badge-g">DIGITAL RECEIPT</span>
           </div>
           <div id="bill-lines"></div>
           <div class="bill-total">
@@ -334,6 +336,32 @@
         <button class="btn-full btn-whatsapp" style="margin-top:8px; padding:11px; font-size:0.88rem;" onclick="shareBillWhatsApp()">
           🧾 Share Digital Bill on WhatsApp
         </button>
+
+        <div class="rating-box">
+          <div style="font-weight:800; font-size:0.88rem; color:var(--yellow); margin-bottom:6px;">Rate Your Porter & Report Any Issue</div>
+          <label style="margin-top:6px;">Rating (1–5)</label>
+          <select id="c-rate-val">
+            <option value="5">⭐⭐⭐⭐⭐ (5 - Excellent)</option>
+            <option value="4">⭐⭐⭐⭐ (4 - Good)</option>
+            <option value="3">⭐⭐⭐ (3 - Okay)</option>
+            <option value="2">⭐⭐ (2 - Needs Improvement)</option>
+            <option value="1">⭐ (1 - Poor)</option>
+          </select>
+
+          <label style="margin-top:8px;">Any issue with porter?</label>
+          <select id="c-issue-tag">
+            <option value="No Issue">No Issue</option>
+            <option value="Late Arrival">Late Arrival</option>
+            <option value="Extra Fare Demanded">Extra Fare Demanded</option>
+            <option value="Rough Handling / Behavior">Rough Handling / Behavior</option>
+          </select>
+
+          <label style="margin-top:8px;">Comment (Optional)</label>
+          <textarea id="c-rate-note" rows="2" placeholder="Share feedback..."></textarea>
+
+          <button class="btn-full btn-green" style="margin-top:10px; padding:11px; font-size:0.88rem;" onclick="submitCustomerRating()">Submit Rating →</button>
+        </div>
+
         <button class="btn-full btn-outline" style="margin-top:8px; padding:10px; font-size:0.85rem;" onclick="finishBooking()">
           ✓ Done / Book Another
         </button>
@@ -348,6 +376,7 @@
 <script>
   const MERCHANT_UPI_ID = "luggyboy@upi";
   const MERCHANT_NAME = "Luggy Boy";
+  const SUPPORT_WA = "916267293870";
   const API_BASE = "/api";
 
   let currentLang = "en";
@@ -697,9 +726,17 @@
     if (b.assignedPorter) {
       document.getElementById("box-porter-info").style.display = "block";
       document.getElementById("p-name").textContent = b.assignedPorter.name;
-      document.getElementById("p-avatar").textContent = b.assignedPorter.name.slice(0, 2).toUpperCase();
       document.getElementById("p-meta").textContent = `Badge #${b.assignedPorter.badgeId || "LB-IND"} • ⭐ ${b.assignedPorter.rating || "4.9"} • Verified`;
+      document.getElementById("p-ev").textContent = `EV / Cart No.: ${b.assignedPorter.evNumber || "Cart Only"}`;
       document.getElementById("p-call").href = "tel:+" + b.assignedPorter.phone;
+
+      const avBox = document.getElementById("p-avatar");
+      if (b.assignedPorter.photo) {
+        avBox.innerHTML = `<img src="${b.assignedPorter.photo}" alt="Porter" />`;
+      } else {
+        avBox.textContent = (b.assignedPorter.name || "LB").slice(0, 2).toUpperCase();
+      }
+
       document.getElementById("disp-start-otp").textContent = b.startOtp || "----";
       document.getElementById("disp-drop-otp").textContent = b.dropOtp || "----";
     }
@@ -733,6 +770,7 @@
       luggageFare: b.bags * 10,
       discount: 0,
       durationMins: 1,
+      evNumber: (b.assignedPorter && b.assignedPorter.evNumber) || "Cart Only",
       totalAmount: b.total
     };
 
@@ -740,6 +778,7 @@
     let lines = `
       <div class="bill-line"><span>Route</span><span>${b.pickup} → ${b.drop}</span></div>
       <div class="bill-line"><span>Porter</span><span>${b.assignedPorter ? b.assignedPorter.name : "Verified Porter"}</span></div>
+      <div class="bill-line"><span>EV / Cart No.</span><span>${bill.evNumber || "Cart Only"}</span></div>
       <div class="bill-line"><span>Base Fare</span><span>₹${bill.baseFare}</span></div>
       <div class="bill-line"><span>Distance Fare</span><span>₹${bill.distanceFare}</span></div>
       <div class="bill-line"><span>Luggage (${b.bags} bag)</span><span>₹${bill.luggageFare}</span></div>
@@ -804,7 +843,6 @@
       else toast(r.msg || "Could not create booking");
     } catch {}
 
-    // Offline fallback if server unreachable
     if (!created) {
       created = {
         bookingId: "LB" + Math.floor(10000 + Math.random() * 90000),
@@ -816,7 +854,13 @@
         status: "confirmed",
         startOtp: rand4(),
         dropOtp: rand4(),
-        assignedPorter: { name: "Ravi Kumar", badgeId: "LB-IND-101", phone: "916267293870", rating: 4.9 }
+        assignedPorter: {
+          name: "Ravi Kumar",
+          badgeId: "LB-IND-101",
+          phone: "916267293870",
+          evNumber: "MP09-EV-104",
+          rating: 4.9
+        }
       };
     }
 
@@ -859,20 +903,50 @@
       const r = await api("/booking/end", { method: "POST", body: JSON.stringify({ bookingId: activeBooking.bookingId, dropOtp: val }) });
       if (r.ok && r.booking) {
         applyBookingStateToUI(r.booking);
-        toast("Trip completed & digital bill generated");
+        toast("Trip completed & digital bill ready");
         return;
       }
     } catch {}
     activeBooking.status = "completed";
     applyBookingStateToUI(activeBooking);
-    toast("Trip completed & digital bill generated");
+    toast("Trip completed & digital bill ready");
+  }
+
+  async function submitCustomerRating() {
+    if (!activeBooking) return;
+    const rating = Number(document.getElementById("c-rate-val").value || 5);
+    const issueTag = document.getElementById("c-issue-tag").value;
+    const comment = document.getElementById("c-rate-note").value.trim();
+
+    try {
+      await api("/feedback", {
+        method: "POST",
+        body: JSON.stringify({
+          bookingId: activeBooking.bookingId,
+          fromRole: "customer",
+          rating,
+          issueTag,
+          comment
+        })
+      });
+    } catch {}
+
+    toast("Thank you for rating!");
+    document.getElementById("c-rate-note").value = "";
+  }
+
+  function openCustomerHelp() {
+    const bid = activeBooking ? activeBooking.bookingId : "None";
+    const st = document.getElementById("b-station") ? document.getElementById("b-station").value : "Station";
+    const msg = `Luggy Boy — Customer Help\nBooking ID: ${bid}\nStation: ${st}\nNeed assistance.`;
+    window.open(`https://wa.me/${SUPPORT_WA}?text=${encodeURIComponent(msg)}`, "_blank");
   }
 
   function shareOnWhatsApp() {
     if (!activeBooking || !activeBooking.assignedPorter) return;
     const b = activeBooking;
     const p = b.assignedPorter;
-    const msg = `Luggy Boy — Porter Safety Details\n\nBooking: ${b.bookingId}\nStation: ${b.station}\nRoute: ${b.pickup} -> ${b.drop}\nPorter: ${p.name} (${p.badgeId})\nPhone: +${p.phone}\nFare: Rs ${b.total}`;
+    const msg = `Luggy Boy — Porter Safety Details\n\nBooking: ${b.bookingId}\nStation: ${b.station}\nRoute: ${b.pickup} -> ${b.drop}\nPorter: ${p.name} (${p.badgeId})\nEV / Cart No.: ${p.evNumber || "Cart Only"}\nPhone: +${p.phone}\nFare: Rs ${b.total}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank");
   }
 
@@ -880,7 +954,7 @@
     if (!activeBooking) return;
     const b = activeBooking;
     const bill = b.bill || { invoiceId: "INV-" + b.bookingId, totalAmount: b.total };
-    const msg = `Luggy Boy — Digital Receipt\n\nInvoice: ${bill.invoiceId}\nStation: ${b.station}\nRoute: ${b.pickup} -> ${b.drop}\nTotal Paid/Due: Rs ${bill.totalAmount}`;
+    const msg = `Luggy Boy — Digital Receipt\n\nInvoice: ${bill.invoiceId}\nStation: ${b.station}\nRoute: ${b.pickup} -> ${b.drop}\nTotal: Rs ${bill.totalAmount}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank");
   }
 
