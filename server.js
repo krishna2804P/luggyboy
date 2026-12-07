@@ -265,9 +265,8 @@ app.post('/api/booking', (req, res) => {
     station,
     pickup,
     drop,
+    persons,
     bags,
-    luggageType,
-    distanceKm,
     couponCode,
     trainNo,
     coach,
@@ -279,14 +278,12 @@ app.post('/api/booking', (req, res) => {
     return res.status(400).json({ ok: false, msg: 'Phone, pickup, and drop are required' });
   }
 
-  const base = 50;
-  const distNum = Math.max(0, parseFloat(distanceKm) || 0);
+  const personsNum = Math.max(1, parseInt(persons, 10) || 1);
   const bagsNum = Math.max(1, parseInt(bags, 10) || 1);
-  const distCost = Math.round(distNum * 20);
-  const bagCost = bagsNum * 10;
-  const heavy = luggageType === 'heavy' ? 20 : 0;
+  const personCost = personsNum * 50; // ₹50 per person
+  const bagCost = bagsNum * 30;       // ₹30 per bag
   const discount = DB.coupons[String(couponCode || '').trim().toUpperCase()] || 0;
-  const total = Math.max(30, base + distCost + bagCost + heavy - discount);
+  const total = Math.max(30, personCost + bagCost - discount);
 
   const activePorters = DB.porters.filter(p => p.active);
   if (!activePorters.length) {
