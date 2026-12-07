@@ -124,7 +124,6 @@
     <p>VERIFIED PORTER PARTNER CONSOLE</p>
   </div>
 
-  <!-- AUTH / ONBOARDING CARD -->
   <div id="auth-screen" class="card">
     <div class="tabs">
       <button class="tab-btn active" id="tab-login" onclick="switchAuthTab('login')">Partner Login</button>
@@ -183,7 +182,6 @@
     </div>
   </div>
 
-  <!-- WORKSPACE SCREEN -->
   <div id="workspace-screen">
     <div class="id-card">
       <div class="p-photo" id="p-photo-box">RK</div>
@@ -226,13 +224,11 @@
       </div>
     </div>
 
-    <!-- ACTIVE DUTY OR INCOMING REQUESTS -->
     <div class="card">
       <div id="duty-content"></div>
       <button class="btn outline" style="margin-top:10px; padding:9px; font-size:0.78rem;" onclick="refreshDuty()">↻ Refresh Queue</button>
     </div>
 
-    <!-- POST-TRIP CUSTOMER RATING & ISSUE REPORT -->
     <div id="post-trip-card" class="card" style="display:none; border-color:var(--green);">
       <div class="sec-title">Trip Completed — Rate Customer & Report Issue</div>
       <div style="font-size:0.82rem; color:var(--muted); margin-bottom:8px;">Booking: <strong id="rate-bid" style="color:#fff;"></strong></div>
@@ -261,7 +257,6 @@
       <button class="btn green" onclick="submitPorterFeedback()">Submit Rating & Log →</button>
     </div>
 
-    <!-- RECENT TRIPS LOG -->
     <div class="card">
       <div class="sec-title">Recent Completed Trips</div>
       <div id="recent-trips-box" style="font-size:0.82rem; color:var(--muted);">No completed trips yet.</div>
@@ -435,7 +430,6 @@
 
     const box = document.getElementById("duty-content");
 
-    // Active duty flow (Rapido-style location reveal)
     if (booking) {
       activeBookingId = booking.bookingId;
       const trainLine = (booking.trainNo || booking.coach || booking.seat)
@@ -443,7 +437,6 @@
         : "";
 
       if (booking.status === "confirmed") {
-        // Before Start OTP: show Customer Pickup Location only, lock Drop Location
         box.innerHTML = `
           <div class="sec-title">Step 1: Reach Customer Pickup</div>
           <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
@@ -453,13 +446,12 @@
           <div class="row-info"><span>Customer Pickup Location</span><strong>${booking.pickup}</strong> (${booking.station})</div>
           <div class="locked-box">🔒 Drop Location unlocks after Start OTP verification</div>
           ${trainLine}
-          <div class="row-info"><span>Fare & Bags</span>₹${booking.total} • ${booking.bags} Bag(s)</div>
+          <div class="row-info"><span>Flat Fare & Load</span>₹${booking.total} • ${booking.persons || 1} Person(s), ${booking.bags} Bag(s)</div>
           <a class="call-link" href="tel:+91${booking.customerPhone}">📞 Call Customer (+91 ${booking.customerPhone})</a>
           <input type="tel" id="in-start-otp" maxlength="4" placeholder="Enter 4-Digit Start OTP" style="text-align:center; font-size:1.3rem; letter-spacing:4px;" />
           <button class="btn green" onclick="startTrip()">Verify Start OTP & Unlock Drop ✅</button>
         `;
       } else if (booking.status === "in_progress") {
-        // After Start OTP: reveal Main Drop Location
         box.innerHTML = `
           <div class="sec-title">Step 2: Deliver to Drop Location</div>
           <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
@@ -477,7 +469,6 @@
       return;
     }
 
-    // No active duty -> show incoming pending requests (only fare + basic summary first)
     activeBookingId = "";
     const visibleReqs = pendingRequests.filter(r => !skippedIds.has(r.bookingId));
 
@@ -497,7 +488,7 @@
     }
 
     box.innerHTML = `<div class="sec-title">Incoming Requests (${visibleReqs.length})</div>` + visibleReqs.map(req => {
-      const dirTxt = req.direction === "to_gate" ? "Platform ↔ Gate/Parking" : "Gate/Parking ↔ Platform";
+      const dirTxt = req.direction === "to_gate" ? "Platform → Gate/Parking" : "Gate/Parking → Platform";
       return `
         <div class="req-card">
           <div class="req-head">
@@ -505,8 +496,8 @@
             <span class="req-fare">₹${req.total}</span>
           </div>
           <div class="req-detail">
-            Fixed Payout: <strong>₹${req.total}</strong> • ${dirTxt}<br>
-            🧳 ${req.bags} Bag(s) • 📏 ${req.distanceKm} km
+            Flat Payout: <strong>₹${req.total}</strong> • ${dirTxt}<br>
+            👤 ${req.persons || 1} Person(s) • 🧳 ${req.bags} Bag(s)
           </div>
           <div class="req-actions">
             <button class="btn green" onclick="acceptRequest('${req.bookingId}')">✅ Accept Duty</button>
