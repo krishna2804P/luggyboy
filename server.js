@@ -1,6 +1,6 @@
 /**
  * LUGGYBOY MASTER BACKEND — server.js
- * RAPIDO-STYLE FLOW | DOUBLE OTP | DIGITAL BILL | RATINGS | DISPUTES & HELP LOGS
+ * FLAT RATE: ₹50/PERSON + ₹30/BAG | RAPIDO-STYLE FLOW | DIGITAL BILL & RATINGS
  */
 
 const express = require('express');
@@ -257,7 +257,7 @@ app.patch('/api/porters/:id/toggle', (req, res) => {
   res.json({ ok: true, porter });
 });
 
-/* 4. BOOKING ENGINE */
+/* 4. BOOKING ENGINE — FLAT RATE: ₹50/PERSON + ₹30/BAG */
 app.post('/api/booking', (req, res) => {
   const {
     userPhone,
@@ -280,8 +280,8 @@ app.post('/api/booking', (req, res) => {
 
   const personsNum = Math.max(1, parseInt(persons, 10) || 1);
   const bagsNum = Math.max(1, parseInt(bags, 10) || 1);
-  const personCost = personsNum * 50; // ₹50 per person
-  const bagCost = bagsNum * 30;       // ₹30 per bag
+  const personCost = personsNum * 50;
+  const bagCost = bagsNum * 30;
   const discount = DB.coupons[String(couponCode || '').trim().toUpperCase()] || 0;
   const total = Math.max(30, personCost + bagCost - discount);
 
@@ -291,7 +291,6 @@ app.post('/api/booking', (req, res) => {
   }
 
   const bId = 'LB' + Math.floor(10000 + Math.random() * 90000);
-  const eta = Math.max(2, Math.ceil(distNum * 3));
 
   const booking = {
     bookingId: bId,
@@ -303,16 +302,12 @@ app.post('/api/booking', (req, res) => {
     trainNo: String(trainNo || '').trim(),
     coach: String(coach || '').trim().toUpperCase(),
     seat: String(seat || '').trim(),
-    distanceKm: distNum,
+    persons: personsNum,
     bags: bagsNum,
-    luggageType: luggageType || 'normal',
-    base,
-    distCost,
+    personCost,
     bagCost,
-    heavy,
     discount,
     total,
-    eta,
     status: 'pending',
     assignedPorter: null,
     startOtp: null,
@@ -405,9 +400,10 @@ app.post('/api/booking/end', (req, res) => {
     porterBadge: b.assignedPorter ? b.assignedPorter.badgeId : 'LB-IND',
     evNumber: b.assignedPorter ? b.assignedPorter.evNumber : 'Cart Only',
     durationMins: mins,
-    baseFare: b.base || 50,
-    distanceFare: b.distCost || 0,
-    luggageFare: b.bagCost || 0,
+    persons: b.persons || 1,
+    bags: b.bags || 1,
+    personFare: b.personCost || ((b.persons || 1) * 50),
+    luggageFare: b.bagCost || ((b.bags || 1) * 30),
     discount: b.discount || 0,
     totalAmount: b.total
   };
