@@ -75,7 +75,7 @@
     }
 
     #station-map {
-      width: 100%; height: 220px; border-radius: 12px;
+      width: 100%; height: 210px; border-radius: 12px;
       border: 1px solid var(--border); margin-top: 12px; overflow: hidden; z-index: 1;
     }
     .map-meta { display: flex; justify-content: space-between; font-size: 0.76rem; color: var(--muted); margin-top: 6px; }
@@ -189,7 +189,7 @@
     <div id="view-book" class="card">
       <div class="card-title">
         <span data-i18n="book_porter">🎒 Station Porter Booking</span>
-        <span class="badge badge-y" data-i18n="no_bargain">Fixed Fare</span>
+        <span class="badge badge-y" data-i18n="no_bargain">₹50/Person • ₹30/Bag</span>
       </div>
 
       <div class="tabs">
@@ -232,18 +232,18 @@
 
       <div id="station-map"></div>
       <div class="map-meta">
-        <span>Tap map to set Drop pin</span>
-        <span>Distance: <strong id="map-km-lbl" style="color:var(--yellow);">0.50 km</strong></span>
+        <span>Tap map to pin location</span>
+        <span>Flat Rate: <strong style="color:var(--green);">Any Distance Same Rate</strong></span>
       </div>
 
       <div class="grid-2">
         <div>
-          <label data-i18n="bags">Bags (₹10/bag)</label>
-          <input type="number" id="b-bags" value="2" min="1" max="15" oninput="calcFare()" />
+          <label data-i18n="persons">Persons (₹50 / person)</label>
+          <input type="number" id="b-persons" value="1" min="1" max="15" oninput="calcFare()" />
         </div>
         <div>
-          <label data-i18n="dist">Distance km (₹20/km)</label>
-          <input type="number" id="b-km" value="0.5" min="0.1" max="5" step="0.05" oninput="calcFare()" />
+          <label data-i18n="bags">Bags (₹30 / bag)</label>
+          <input type="number" id="b-bags" value="2" min="1" max="20" oninput="calcFare()" />
         </div>
       </div>
 
@@ -253,17 +253,15 @@
       </div>
 
       <div class="fare-box">
-        <div class="fare-row"><span data-i18n="base_fare">Base Fare</span><span>₹50</span></div>
-        <div class="fare-row"><span data-i18n="bags_fare">Luggage Charge</span><span id="f-bags">₹20</span></div>
-        <div class="fare-row"><span data-i18n="dist_fare">Distance Charge</span><span id="f-dist">₹10</span></div>
+        <div class="fare-row"><span data-i18n="person_fare">Passenger Charge (₹50/person)</span><span id="f-persons">₹50</span></div>
+        <div class="fare-row"><span data-i18n="bags_fare">Luggage Charge (₹30/bag)</span><span id="f-bags">₹60</span></div>
         <div class="fare-row" id="f-disc-row" style="display:none; color:var(--green);"><span>Discount</span><span id="f-disc">-₹30</span></div>
-        <div class="fare-total"><span data-i18n="total_fare">Total Fixed Fare</span><span id="f-total">₹80</span></div>
+        <div class="fare-total"><span data-i18n="total_fare">Flat Total Fare</span><span id="f-total">₹110</span></div>
       </div>
 
       <button class="btn-full" id="btn-book" onclick="createBooking()" data-i18n="confirm_book">CONFIRM PORTER BOOKING →</button>
     </div>
 
-    <!-- ACTIVE BOOKING VIEW -->
     <div id="view-active" class="card" style="display:none;">
       <div class="card-title">
         <span>Booking #<span id="act-id"></span></span>
@@ -313,7 +311,6 @@
         </div>
       </div>
 
-      <!-- DIGITAL BILL + UPI + RATING + ISSUE -->
       <div id="box-pay" style="display:none;">
         <div class="bill-card">
           <div class="bill-head">
@@ -401,7 +398,7 @@
       send_otp: "GET OTP →",
       verify_enter: "VERIFY & ENTER →",
       book_porter: "🎒 Station Porter Booking",
-      no_bargain: "Fixed Fare",
+      no_bargain: "₹50/Person • ₹30/Bag",
       dir_to_plat: "🅿️ Parking / Gate → Platform",
       dir_to_gate: "🚆 Platform → Parking / Gate",
       station_lbl: "Station / Bus Stand",
@@ -410,12 +407,11 @@
       seat: "Seat No.",
       pickup: "Pickup Point (Station Premises)",
       drop: "Drop Point (Station Premises)",
-      bags: "Bags (₹10/bag)",
-      dist: "Distance km (₹20/km)",
-      base_fare: "Base Fare",
-      bags_fare: "Luggage Charge",
-      dist_fare: "Distance Charge",
-      total_fare: "Total Fixed Fare",
+      persons: "Persons (₹50 / person)",
+      bags: "Bags (₹30 / bag)",
+      person_fare: "Passenger Charge (₹50/person)",
+      bags_fare: "Luggage Charge (₹30/bag)",
+      total_fare: "Flat Total Fare",
       confirm_book: "CONFIRM PORTER BOOKING →"
     },
     hi: {
@@ -424,7 +420,7 @@
       send_otp: "OTP प्राप्त करें →",
       verify_enter: "वेरीफाई करें →",
       book_porter: "🎒 स्टेशन कुली बुकिंग",
-      no_bargain: "फिक्स रेट",
+      no_bargain: "₹50/व्यक्ति • ₹30/बैग",
       dir_to_plat: "🅿️ पार्किंग / गेट → प्लेटफॉर्म",
       dir_to_gate: "🚆 प्लेटफॉर्म → पार्किंग / गेट",
       station_lbl: "स्टेशन / बस स्टैंड",
@@ -433,11 +429,10 @@
       seat: "सीट नंबर",
       pickup: "पिकअप पॉइंट (स्टेशन परिसर)",
       drop: "ड्रॉप पॉइंट (स्टेशन परिसर)",
-      bags: "बैग (₹10/बैग)",
-      dist: "दूरी km (₹20/km)",
-      base_fare: "बेस चार्ज",
-      bags_fare: "बैग चार्ज",
-      dist_fare: "दूरी चार्ज",
+      persons: "यात्री संख्या (₹50 / व्यक्ति)",
+      bags: "बैग (₹30 / बैग)",
+      person_fare: "यात्री चार्ज (₹50/व्यक्ति)",
+      bags_fare: "बैग चार्ज (₹30/बैग)",
       total_fare: "कुल फिक्स किराया",
       confirm_book: "कुली बुक करें →"
     }
@@ -570,17 +565,6 @@
     }
   }
 
-  function calcDistanceKm(a, b) {
-    const R = 6371;
-    const dLat = (b.lat - a.lat) * Math.PI / 180;
-    const dLng = (b.lng - a.lng) * Math.PI / 180;
-    const x = Math.sin(dLat / 2) ** 2 +
-      Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) *
-      Math.sin(dLng / 2) ** 2;
-    const raw = R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
-    return Math.max(0.2, Math.min(3.5, Number((raw || 0.5).toFixed(2))));
-  }
-
   function updateMapOverlay() {
     if (!leafMap) return;
     if (pickupMarker) pickupMarker.setLatLng([pickupCoords.lat, pickupCoords.lng]);
@@ -588,10 +572,6 @@
     if (routePolyline) {
       routePolyline.setLatLngs([[pickupCoords.lat, pickupCoords.lng], [dropCoords.lat, dropCoords.lng]]);
     }
-    const km = calcDistanceKm(pickupCoords, dropCoords);
-    document.getElementById("b-km").value = km;
-    document.getElementById("map-km-lbl").textContent = km.toFixed(2) + " km";
-    calcFare();
   }
 
   function initStationMap() {
@@ -617,7 +597,7 @@
       dropCoords = { lat: e.latlng.lat, lng: e.latlng.lng };
       document.getElementById("b-drop").value = `Pinned Point (${e.latlng.lat.toFixed(4)}, ${e.latlng.lng.toFixed(4)})`;
       updateMapOverlay();
-      toast("Drop pin updated on map");
+      toast("Location pinned (Same flat rate applies)");
     });
   }
 
@@ -648,23 +628,22 @@
     );
   }
 
+  /* FLAT RATE: ₹50 per person + ₹30 per bag */
   function getFareDetails() {
+    const persons = Math.max(1, parseInt(document.getElementById("b-persons").value, 10) || 1);
     const bags = Math.max(1, parseInt(document.getElementById("b-bags").value, 10) || 1);
-    const km = Math.max(0.1, parseFloat(document.getElementById("b-km").value) || 0.5);
-    const base = 50;
-    const bagsCost = bags * 10;
-    const distCost = Math.round(km * 20);
-    const subtotal = base + bagsCost + distCost;
+    const personCost = persons * 50;
+    const bagsCost = bags * 30;
+    const subtotal = personCost + bagsCost;
     const discount = appliedCoupon ? Math.min(couponOff, subtotal) : 0;
     const total = Math.max(30, subtotal - discount);
-    document.getElementById("map-km-lbl").textContent = km.toFixed(2) + " km";
-    return { bags, km, base, bagsCost, distCost, subtotal, discount, total };
+    return { persons, bags, personCost, bagsCost, subtotal, discount, total };
   }
 
   function calcFare() {
     const f = getFareDetails();
+    document.getElementById("f-persons").textContent = "₹" + f.personCost;
     document.getElementById("f-bags").textContent = "₹" + f.bagsCost;
-    document.getElementById("f-dist").textContent = "₹" + f.distCost;
     document.getElementById("f-disc-row").style.display = f.discount > 0 ? "flex" : "none";
     document.getElementById("f-disc").textContent = "-₹" + f.discount;
     document.getElementById("f-total").textContent = "₹" + f.total;
@@ -704,7 +683,7 @@
     document.getElementById("act-id").textContent = b.bookingId;
 
     const dirLabel = b.direction === "to_gate" ? "Platform → Gate/Parking" : "Gate/Parking → Platform";
-    let routeHtml = `<strong>${b.station}</strong> (${dirLabel})<br>${b.pickup} → ${b.drop} • ${b.bags} Bag(s) • <strong>₹${b.total}</strong>`;
+    let routeHtml = `<strong>${b.station}</strong> (${dirLabel})<br>${b.pickup} → ${b.drop} • ${b.persons || 1} Person(s), ${b.bags} Bag(s) • <strong>₹${b.total}</strong>`;
     if (b.trainNo || b.coach || b.seat) {
       routeHtml += `<br>Train: <strong>${b.trainNo || "-"}</strong> | Coach: <strong>${b.coach || "-"}</strong> | Seat: <strong>${b.seat || "-"}</strong>`;
     }
@@ -763,11 +742,14 @@
   }
 
   function renderDigitalBill(b) {
+    const pCount = b.persons || 1;
+    const bCount = b.bags || 1;
     const bill = b.bill || {
       invoiceId: "INV-" + b.bookingId,
-      baseFare: 50,
-      distanceFare: 0,
-      luggageFare: b.bags * 10,
+      persons: pCount,
+      bags: bCount,
+      personFare: pCount * 50,
+      luggageFare: bCount * 30,
       discount: 0,
       durationMins: 1,
       evNumber: (b.assignedPorter && b.assignedPorter.evNumber) || "Cart Only",
@@ -779,9 +761,8 @@
       <div class="bill-line"><span>Route</span><span>${b.pickup} → ${b.drop}</span></div>
       <div class="bill-line"><span>Porter</span><span>${b.assignedPorter ? b.assignedPorter.name : "Verified Porter"}</span></div>
       <div class="bill-line"><span>EV / Cart No.</span><span>${bill.evNumber || "Cart Only"}</span></div>
-      <div class="bill-line"><span>Base Fare</span><span>₹${bill.baseFare}</span></div>
-      <div class="bill-line"><span>Distance Fare</span><span>₹${bill.distanceFare}</span></div>
-      <div class="bill-line"><span>Luggage (${b.bags} bag)</span><span>₹${bill.luggageFare}</span></div>
+      <div class="bill-line"><span>Passengers (${bill.persons} × ₹50)</span><span>₹${bill.personFare}</span></div>
+      <div class="bill-line"><span>Luggage (${bill.bags} × ₹30)</span><span>₹${bill.luggageFare}</span></div>
       <div class="bill-line"><span>Duration</span><span>${bill.durationMins} min</span></div>
     `;
     if (bill.discount > 0) {
@@ -833,8 +814,8 @@
           userPhone: userObj.phone,
           direction: directionMode,
           station, pickup, drop,
+          persons: fare.persons,
           bags: fare.bags,
-          distanceKm: fare.km,
           couponCode: appliedCoupon || null,
           trainNo, coach, seat
         })
@@ -849,6 +830,7 @@
         customerPhone: userObj.phone,
         direction: directionMode,
         station, pickup, drop, trainNo, coach, seat,
+        persons: fare.persons,
         bags: fare.bags,
         total: fare.total,
         status: "confirmed",
@@ -946,7 +928,7 @@
     if (!activeBooking || !activeBooking.assignedPorter) return;
     const b = activeBooking;
     const p = b.assignedPorter;
-    const msg = `Luggy Boy — Porter Safety Details\n\nBooking: ${b.bookingId}\nStation: ${b.station}\nRoute: ${b.pickup} -> ${b.drop}\nPorter: ${p.name} (${p.badgeId})\nEV / Cart No.: ${p.evNumber || "Cart Only"}\nPhone: +${p.phone}\nFare: Rs ${b.total}`;
+    const msg = `Luggy Boy — Porter Safety Details\n\nBooking: ${b.bookingId}\nStation: ${b.station}\nRoute: ${b.pickup} -> ${b.drop}\nPorter: ${p.name} (${p.badgeId})\nEV / Cart No.: ${p.evNumber || "Cart Only"}\nPhone: +${p.phone}\nFlat Fare: Rs ${b.total}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank");
   }
 
