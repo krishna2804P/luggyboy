@@ -211,7 +211,7 @@
     <div class="stats-grid">
       <div class="stat-box">
         <div class="stat-val" id="stat-earnings">₹0</div>
-        <div class="stat-lbl">Base Earnings</div>
+        <div class="stat-lbl">Ride Earnings</div>
       </div>
       <div class="stat-box">
         <div class="stat-val" id="stat-trips">0</div>
@@ -422,7 +422,7 @@
     box.innerHTML = trips.map(t => `
       <div class="trip-item">
         <span><strong style="color:#fff;">${t.bookingId}</strong> • ${t.pickup} → ${t.drop}</span>
-        <span style="color:var(--green); font-weight:800;">₹${t.porterBase || t.total}</span>
+        <span style="color:var(--green); font-weight:800;">₹${t.porterPayout !== undefined ? t.porterPayout : t.total}</span>
       </div>
     `).join("");
   }
@@ -440,7 +440,7 @@
       const trainLine = (booking.trainNo || booking.coach || booking.seat)
         ? `<div class="row-info"><span>Train / Coach / Seat</span>Train ${booking.trainNo || "-"} • Coach ${booking.coach || "-"} • Seat ${booking.seat || "-"}</div>`
         : "";
-      const payoutVal = booking.porterBase || booking.total;
+      const payoutVal = booking.porterPayout !== undefined ? booking.porterPayout : (booking.porterRideValue || booking.total);
 
       if (booking.status === "confirmed") {
         box.innerHTML = `
@@ -452,7 +452,7 @@
           <div class="row-info"><span>Customer Pickup Location</span><strong>${booking.pickup}</strong> (${booking.station})</div>
           <div class="locked-box">🔒 Drop Location unlocks after Start OTP verification</div>
           ${trainLine}
-          <div class="row-info"><span>Base Payout & Load</span>₹${payoutVal} • ${booking.persons || 1} Person(s), ${booking.bags} Bag(s)</div>
+          <div class="row-info"><span>Ride Payout & Load</span>₹${payoutVal} • ${booking.persons || 1} Person(s), ${booking.bags} Bag(s)</div>
           <a class="call-link" href="tel:+91${booking.customerPhone}">📞 Call Customer (+91 ${booking.customerPhone})</a>
           <input type="tel" id="in-start-otp" maxlength="4" placeholder="Enter 4-Digit Start OTP" style="text-align:center; font-size:1.3rem; letter-spacing:4px;" />
           <button class="btn green" onclick="startTrip()">Verify Start OTP & Unlock Drop ✅</button>
@@ -494,7 +494,7 @@
     }
 
     box.innerHTML = `<div class="sec-title">Incoming Requests (${visibleReqs.length})</div>` + visibleReqs.map(req => {
-      const payoutVal = req.porterBase || req.total;
+      const payoutVal = req.porterPayout !== undefined ? req.porterPayout : (req.porterRideValue || req.total);
       const isCP = !!req.isCrossPlatform || req.direction === "cross_platform";
       const cpBadge = isCP
         ? `<div class="tag-cp">🔀 CROSS-PLATFORM${req.involvesPF4 ? " (PF-4)" : ""} • PORTER DECIDES</div>`
@@ -511,7 +511,7 @@
           </div>
           ${cpBadge}
           <div class="req-detail">
-            Base Payout: <strong>₹${payoutVal}</strong> • 👤 ${req.persons || 1} Person(s) • 🧳 ${req.bags} Bag(s)${trainText}
+            Ride Payout: <strong>₹${payoutVal}</strong> • 👤 ${req.persons || 1} Person(s) • 🧳 ${req.bags} Bag(s)${trainText}
           </div>
           <div class="req-actions">
             <button class="btn green" onclick="acceptRequest('${req.bookingId}')">✅ Accept Duty</button>
