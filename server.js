@@ -1,6 +1,7 @@
 /**
  * LUGGYBOY MASTER BACKEND — server.js
- * FLAT RATE: ₹50/PERSON + ₹30/BAG | RAPIDO-STYLE FLOW | DIGITAL BILL & RATINGS
+ * STATION FLOW | CROSS-PLATFORM (PF-4 RULE) | BASE + PER PERSON/BAG + DISCOUNT ABOVE BASE
+ * RAPIDO OTP FLOW | DIGITAL BILL | RATINGS & ISSUE LOGS
  */
 
 const express = require('express');
@@ -82,7 +83,7 @@ function getDefaultDB() {
       }
     ],
     bookings: [],
-    coupons: { 'FIRST50': 30, 'LUGGY20': 20, 'STARTUP': 50 },
+    coupons: { 'FIRST50': 20, 'LUGGY20': 20, 'STARTUP': 15 },
     feedbacks: [],
     issues: [],
     joinRequests: []
@@ -130,6 +131,15 @@ function normalizePhone(raw) {
   return digits;
 }
 
+function detectCrossPlatform(pickup, drop, direction) {
+  const p = String(pickup || '').toLowerCase();
+  const d = String(drop || '').toLowerCase();
+  const hasPF = p.includes('platform') || p.includes('pf') || d.includes('platform') || d.includes('pf');
+  const involvesPF4 = p.includes('4') || d.includes('4');
+  const isCrossPlatform = direction === 'cross_platform' || (hasPF && p !== d && (p.includes('platform') && d.includes('platform')));
+  return { isCrossPlatform, involvesPF4 };
+}
+
 /* 1. HEALTH & COUPONS */
 app.get('/api/health', (req, res) => {
   res.json({
@@ -144,7 +154,7 @@ app.post('/api/coupon/validate', (req, res) => {
   const code = String(req.body.code || '').trim().toUpperCase();
   const discount = DB.coupons[code];
   if (!discount) return res.status(400).json({ ok: false, msg: 'Invalid coupon code' });
-  res.json({ ok: true, off: discount, label: `₹${discount} off applied!` });
+  res.json({ ok: true, off: discount, label: `₹${discount} off applied above base!` });
 });
 
 /* 2. AUTH */
@@ -257,7 +267,7 @@ app.patch('/api/porters/:id/toggle', (req, res) => {
   res.json({ ok: true, porter });
 });
 
-/* 4. BOOKING ENGINE — FLAT RATE: ₹50/PERSON + ₹30/BAG */
+/* 4. BOOKING ENGINE */
 app.post('/api/booking', (req, res) => {
   const {
     userPhone,
@@ -270,7 +280,8 @@ app.post('/api/booking', (req, res) => {
     couponCode,
     trainNo,
     coach,
-    seat
+    seat,
+    minsBeforeArrival
   } = req.body;
 
   const cleanPhone = String(userPhone || '').replace(/\D/g, '').slice(-10);
@@ -278,12 +289,34 @@ app.post('/api/booking', (req, res) => {
     return res.status(400).json({ ok: false, msg: 'Phone, pickup, and drop are required' });
   }
 
+  const { isCrossPlatform, involvesPF4 } = detectCrossPlatform(pickup, drop, direction);
+  const minsNum = minsBeforeArrival !== undefined && minsBeforeArrival !== null && minsBeforeArrival !== ''
+    ? Number(minsBeforeArrival)
+    : null;
+
+  // Platform 4 cross-platform rule: must be booked at least 40 mins before train arrival if arrival window is given
+  if (isCrossPlatform && involvesPF4 && minsNum !== null && !Number.isNaN(minsNum) && minsNum < 40) {
+    return res.status(400).json({
+      ok: false,
+      msg: 'Platform 4 cross-platform booking must be made at least 40 minutes before train arrival.'
+    });
+  }
+
+  const baseFare = 30;
   const personsNum = Math.max(1, parseInt(persons, 10) || 1);
   const bagsNum = Math.max(1, parseInt(bags, 10) || 1);
   const personCost = personsNum * 50;
   const bagCost = bagsNum * 30;
-  const discount = DB.coupons[String(couponCode || '').trim().toUpperCase()] || 0;
-  const total = Math.max(30, personCost + bagCost - discount);
+
+  // Porter protected base (₹30 base + ₹50/person + ₹30/bag) + ₹20 platform/service buffer above base
+  const porterBase = baseFare + personCost + bagCost;
+  const platformBuffer = 20;
+  const grossFare = porterBase + platformBuffer;
+
+  const rawDiscount = DB.coupons[String(couponCode || '').trim().toUpperCase()] || 0;
+  // Discount applies above porter base so porter base stays protected
+  const discount = Math.min(rawDiscount, platformBuffer);
+  const total = Math.max(porterBase, grossFare - discount);
 
   const activePorters = DB.porters.filter(p => p.active);
   if (!activePorters.length) {
@@ -295,7 +328,10 @@ app.post('/api/booking', (req, res) => {
   const booking = {
     bookingId: bId,
     customerPhone: cleanPhone,
-    direction: direction || 'to_platform',
+    direction: isCrossPlatform ? 'cross_platform' : (direction || 'to_platform'),
+    isCrossPlatform,
+    involvesPF4,
+    minsBeforeArrival: minsNum,
     station: station || 'Indore Junction (INDB)',
     pickup,
     drop,
@@ -304,8 +340,11 @@ app.post('/api/booking', (req, res) => {
     seat: String(seat || '').trim(),
     persons: personsNum,
     bags: bagsNum,
+    baseFare,
     personCost,
     bagCost,
+    porterBase,
+    platformBuffer,
     discount,
     total,
     status: 'pending',
@@ -389,21 +428,26 @@ app.post('/api/booking/end', (req, res) => {
   b.status = 'completed';
   b.endedAt = Date.now();
   const mins = Math.max(1, Math.ceil((b.endedAt - (b.startedAt || b.createdAt)) / 60000));
+  const pBase = b.porterBase || ((b.baseFare || 30) + ((b.persons || 1) * 50) + ((b.bags || 1) * 30));
 
   b.bill = {
     invoiceId: 'INV-' + b.bookingId,
     generatedAt: new Date().toISOString(),
     station: b.station,
     route: `${b.pickup} -> ${b.drop}`,
+    isCrossPlatform: !!b.isCrossPlatform,
     trainInfo: b.trainNo ? `Train ${b.trainNo} | Coach ${b.coach || '-'} | Seat ${b.seat || '-'}` : null,
     porterName: b.assignedPorter ? b.assignedPorter.name : 'Verified Porter',
     porterBadge: b.assignedPorter ? b.assignedPorter.badgeId : 'LB-IND',
     evNumber: b.assignedPorter ? b.assignedPorter.evNumber : 'Cart Only',
     durationMins: mins,
+    baseFare: b.baseFare || 30,
     persons: b.persons || 1,
     bags: b.bags || 1,
     personFare: b.personCost || ((b.persons || 1) * 50),
     luggageFare: b.bagCost || ((b.bags || 1) * 30),
+    porterBase: pBase,
+    platformBuffer: b.platformBuffer ?? 20,
     discount: b.discount || 0,
     totalAmount: b.total
   };
@@ -412,7 +456,7 @@ app.post('/api/booking/end', (req, res) => {
     const p = DB.porters.find(x => x.id === b.assignedPorter.id);
     if (p) {
       p.trips = (p.trips || 0) + 1;
-      p.earnings = (p.earnings || 0) + b.total;
+      p.earnings = (p.earnings || 0) + pBase;
     }
   }
 
@@ -420,7 +464,7 @@ app.post('/api/booking/end', (req, res) => {
   res.json({ ok: true, bill: b.bill, booking: b, msg: 'Trip Completed & Digital Bill Generated' });
 });
 
-/* 6. PORTER DUTY, RATINGS & ISSUE / DISPUTE LOGGING */
+/* 6. PORTER DUTY, RATINGS & ISSUE LOGS */
 app.post('/api/porter/duty', (req, res) => {
   const phone = String(req.body.phone || '').replace(/\D/g, '').slice(-10);
   if (phone.length !== 10) return res.status(400).json({ ok: false, msg: 'Enter valid 10-digit phone number' });
@@ -467,7 +511,6 @@ app.post('/api/feedback', (req, res) => {
   };
 
   DB.feedbacks.push(entry);
-
   if (issueTag && issueTag !== 'None' && issueTag !== 'No Issue') {
     DB.issues.push(entry);
   }
