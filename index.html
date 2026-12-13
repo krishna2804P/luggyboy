@@ -107,6 +107,11 @@
     .coupon-row { display: flex; gap: 8px; margin-top: 12px; }
     .coupon-row input { text-transform: uppercase; }
     .coupon-row button { width: auto; margin-top: 0; padding: 0 16px; white-space: nowrap; }
+    .coupon-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .chip {
+      background: var(--card-2); border: 1px solid var(--border); color: var(--yellow);
+      padding: 4px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; cursor: pointer;
+    }
 
     .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; }
     .badge-y { background: rgba(250, 204, 21, 0.15); color: var(--yellow); }
@@ -194,7 +199,7 @@
     <div id="view-book" class="card">
       <div class="card-title">
         <span>🎒 Station Booking</span>
-        <span class="badge badge-y">Base ₹30 • ₹50/Person • ₹30/Bag</span>
+        <span class="badge badge-y">₹50/Person • ₹30/Bag</span>
       </div>
 
       <div class="tabs-3">
@@ -259,17 +264,21 @@
       </div>
 
       <div class="coupon-row">
-        <input type="text" id="b-coupon" placeholder="Coupon (FIRST50 / LUGGY20)" />
+        <input type="text" id="b-coupon" placeholder="Enter Coupon Code" />
         <button class="btn-full" onclick="applyCoupon()">APPLY</button>
+      </div>
+      <div class="coupon-chips">
+        <span class="chip" onclick="quickCoupon('FIRST50')">FIRST50 (Up to 90% / Max ₹50)</span>
+        <span class="chip" onclick="quickCoupon('STARTUP20')">STARTUP20 (₹20 OFF)</span>
+        <span class="chip" onclick="quickCoupon('LUGGY30')">LUGGY30 (₹30 OFF)</span>
       </div>
 
       <div class="fare-box">
-        <div class="fare-row"><span>Base Charge</span><span>₹30</span></div>
         <div class="fare-row"><span>Passengers (₹50/person)</span><span id="f-persons">₹50</span></div>
         <div class="fare-row"><span>Luggage (₹30/bag)</span><span id="f-bags">₹60</span></div>
-        <div class="fare-row"><span>Service / Convenience</span><span id="f-extra">₹20</span></div>
-        <div class="fare-row" id="f-disc-row" style="display:none; color:var(--green);"><span>Discount (Above Base)</span><span id="f-disc">-₹20</span></div>
-        <div class="fare-total"><span>Total Payable</span><span id="f-total">₹160</span></div>
+        <div class="fare-row"><span>Convenience Charge</span><span>₹30</span></div>
+        <div class="fare-row" id="f-disc-row" style="display:none; color:var(--green);"><span id="f-disc-lbl">Discount</span><span id="f-disc">-₹50</span></div>
+        <div class="fare-total"><span>Total Payable</span><span id="f-total">₹140</span></div>
       </div>
 
       <button class="btn-full" id="btn-book" onclick="createBooking()">CONFIRM BOOKING →</button>
@@ -389,9 +398,15 @@
   const SUPPORT_WA = "916267293870";
   const API_BASE = "/api";
 
+  const COUPONS = {
+    FIRST50:   { type: "first50", percent: 90, maxOff: 50 },
+    AAROHI:    { type: "percent_total", percent: 100 },
+    STARTUP20: { type: "flat", amount: 20 },
+    LUGGY30:   { type: "flat", amount: 30 }
+  };
+
   let directionMode = "to_platform";
   let appliedCoupon = "";
-  let couponOff = 0;
   let activeBooking = null;
   let statusPoll = null;
   let deferredPrompt = null;
@@ -595,48 +610,69 @@
   }
 
   function getFareDetails() {
-    const baseFare = 30;
     const persons = Math.max(1, parseInt(document.getElementById("b-persons").value, 10) || 1);
     const bags = Math.max(1, parseInt(document.getElementById("b-bags").value, 10) || 1);
     const personCost = persons * 50;
     const bagsCost = bags * 30;
-    const porterBase = baseFare + personCost + bagsCost;
-    const platformBuffer = 20;
-    const rawDiscount = appliedCoupon ? couponOff : 0;
-    const discount = Math.min(rawDiscount, platformBuffer);
-    const total = Math.max(porterBase, porterBase + platformBuffer - discount);
-    return { baseFare, persons, bags, personCost, bagsCost, porterBase, platformBuffer, discount, total };
+    const porterRideValue = personCost + bagsCost;
+    const convenienceCharge = 30;
+    const grossTotal = porterRideValue + convenienceCharge;
+
+    let discount = 0;
+    const c = COUPONS[appliedCoupon];
+    if (c) {
+      if (c.type === "first50") {
+        const raw = Math.round((porterRideValue * c.percent) / 100);
+        discount = Math.min(raw, c.maxOff, grossTotal);
+      } else if (c.type === "percent_total") {
+        discount = Math.min(Math.round((grossTotal * c.percent) / 100), grossTotal);
+      } else if (c.type === "flat") {
+        discount = Math.min(c.amount, grossTotal);
+      }
+    }
+
+    const total = Math.max(0, grossTotal - discount);
+    const porterPayout = Math.max(0, porterRideValue - Math.max(0, discount - convenienceCharge));
+    return { persons, bags, personCost, bagsCost, porterRideValue, convenienceCharge, grossTotal, discount, total, porterPayout };
   }
 
   function calcFare() {
     const f = getFareDetails();
     document.getElementById("f-persons").textContent = "₹" + f.personCost;
     document.getElementById("f-bags").textContent = "₹" + f.bagsCost;
-    document.getElementById("f-extra").textContent = "₹" + f.platformBuffer;
     document.getElementById("f-disc-row").style.display = f.discount > 0 ? "flex" : "none";
+    document.getElementById("f-disc-lbl").textContent = `Discount (${appliedCoupon})`;
     document.getElementById("f-disc").textContent = "-₹" + f.discount;
     document.getElementById("f-total").textContent = "₹" + f.total;
+  }
+
+  function quickCoupon(code) {
+    document.getElementById("b-coupon").value = code;
+    applyCoupon();
   }
 
   async function applyCoupon() {
     const code = document.getElementById("b-coupon").value.trim().toUpperCase();
     if (!code) { toast("Enter a coupon code"); return; }
+
+    const persons = Math.max(1, parseInt(document.getElementById("b-persons").value, 10) || 1);
+    const bags = Math.max(1, parseInt(document.getElementById("b-bags").value, 10) || 1);
+
     try {
-      const r = await api("/coupon/validate", { method: "POST", body: JSON.stringify({ code }) });
+      const r = await api("/coupon/validate", { method: "POST", body: JSON.stringify({ code, persons, bags }) });
       if (r.ok) {
         appliedCoupon = code;
-        couponOff = r.off || 20;
         toast(r.label || "Coupon applied");
       } else {
-        appliedCoupon = ""; couponOff = 0;
+        appliedCoupon = "";
         toast(r.msg || "Invalid coupon");
       }
     } catch {
-      if (code === "FIRST50" || code === "LUGGY20") {
-        appliedCoupon = code; couponOff = 20;
-        toast("₹20 off applied above base");
+      if (COUPONS[code]) {
+        appliedCoupon = code;
+        toast(`${code} applied!`);
       } else {
-        appliedCoupon = ""; couponOff = 0;
+        appliedCoupon = "";
         toast("Invalid coupon");
       }
     }
@@ -716,12 +752,12 @@
     const bCount = b.bags || 1;
     const bill = b.bill || {
       invoiceId: "INV-" + b.bookingId,
-      baseFare: 30,
       persons: pCount,
       bags: bCount,
       personFare: pCount * 50,
       luggageFare: bCount * 30,
-      platformBuffer: b.platformBuffer ?? 20,
+      convenienceCharge: b.convenienceCharge ?? 30,
+      couponApplied: b.couponApplied || null,
       discount: b.discount || 0,
       durationMins: 1,
       evNumber: (b.assignedPorter && b.assignedPorter.evNumber) || "Cart Only",
@@ -733,22 +769,26 @@
       <div class="bill-line"><span>Route</span><span>${b.pickup} → ${b.drop}</span></div>
       <div class="bill-line"><span>Porter</span><span>${b.assignedPorter ? b.assignedPorter.name : "Verified Porter"}</span></div>
       <div class="bill-line"><span>EV / Cart No.</span><span>${bill.evNumber || "Cart Only"}</span></div>
-      <div class="bill-line"><span>Base Fare</span><span>₹${bill.baseFare}</span></div>
       <div class="bill-line"><span>Passengers (${bill.persons} × ₹50)</span><span>₹${bill.personFare}</span></div>
       <div class="bill-line"><span>Luggage (${bill.bags} × ₹30)</span><span>₹${bill.luggageFare}</span></div>
-      <div class="bill-line"><span>Service / Convenience</span><span>₹${bill.platformBuffer}</span></div>
+      <div class="bill-line"><span>Convenience Charge</span><span>₹${bill.convenienceCharge}</span></div>
       <div class="bill-line"><span>Duration</span><span>${bill.durationMins} min</span></div>
     `;
     if (bill.discount > 0) {
-      lines += `<div class="bill-line" style="color:var(--green);"><span>Discount (Above Base)</span><span>-₹${bill.discount}</span></div>`;
+      lines += `<div class="bill-line" style="color:var(--green);"><span>Discount (${bill.couponApplied || "PROMO"})</span><span>-₹${bill.discount}</span></div>`;
     }
     document.getElementById("bill-lines").innerHTML = lines;
 
     const amtNum = bill.totalAmount;
     document.getElementById("pay-amt").textContent = amtNum;
     document.getElementById("pay-amt-btn").textContent = amtNum;
-    document.getElementById("upi-link").href =
-      `upi://pay?pa=${encodeURIComponent(MERCHANT_UPI_ID)}&pn=${encodeURIComponent(MERCHANT_NAME)}&am=${Number(amtNum).toFixed(2)}&cu=INR&tn=${encodeURIComponent("LuggyBoy-" + b.bookingId)}`;
+    const upiBtn = document.getElementById("upi-link");
+    if (amtNum <= 0) {
+      upiBtn.style.display = "none";
+    } else {
+      upiBtn.style.display = "block";
+      upiBtn.href = `upi://pay?pa=${encodeURIComponent(MERCHANT_UPI_ID)}&pn=${encodeURIComponent(MERCHANT_NAME)}&am=${Number(amtNum).toFixed(2)}&cu=INR&tn=${encodeURIComponent("LuggyBoy-" + b.bookingId)}`;
+    }
 
     document.getElementById("box-pay").style.display = "block";
   }
@@ -814,7 +854,12 @@
         station, pickup, drop, trainNo, coach, seat,
         persons: fare.persons,
         bags: fare.bags,
+        porterRideValue: fare.porterRideValue,
+        convenienceCharge: fare.convenienceCharge,
+        couponApplied: appliedCoupon || null,
+        discount: fare.discount,
         total: fare.total,
+        porterPayout: fare.porterPayout,
         status: "confirmed",
         startOtp: rand4(),
         dropOtp: rand4(),
