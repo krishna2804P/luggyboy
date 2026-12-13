@@ -1,6 +1,7 @@
 /**
  * LUGGYBOY MASTER BACKEND — server.js
- * STATION FLOW | CROSS-PLATFORM (PF-4 RULE) | BASE + PER PERSON/BAG + DISCOUNT ABOVE BASE
+ * STATION FLOW | CROSS-PLATFORM (PF-4 RULE) | ₹50/PERSON + ₹30/BAG + ₹30 CONVENIENCE
+ * COUPONS: FIRST50, AAROHI, STARTUP20, LUGGY30
  * RAPIDO OTP FLOW | DIGITAL BILL | RATINGS & ISSUE LOGS
  */
 
@@ -18,6 +19,52 @@ app.use(express.json());
 app.use(express.static('.'));
 
 const DB_FILE = path.join(__dirname, 'db.json');
+
+const COUPONS = {
+  FIRST50:   { type: 'first50', percent: 90, maxOff: 50, label: 'Up to 90% off on ride value (Max ₹50)' },
+  AAROHI:    { type: 'percent_total', percent: 100, label: '100% OFF Special Pass' },
+  STARTUP20: { type: 'flat', amount: 20, label: 'Flat ₹20 OFF' },
+  LUGGY30:   { type: 'flat', amount: 30, label: 'Flat ₹30 OFF' }
+};
+
+function calculatePricing(personsNum, bagsNum, couponCodeRaw) {
+  const personCost = personsNum * 50; // ₹50 per person
+  const bagCost = bagsNum * 30;       // ₹30 per bag
+  const porterRideValue = personCost + bagCost;
+  const convenienceCharge = 30;       // ₹30 flat convenience
+  const grossTotal = porterRideValue + convenienceCharge;
+
+  const code = String(couponCodeRaw || '').trim().toUpperCase();
+  const c = COUPONS[code];
+  let discount = 0;
+
+  if (c) {
+    if (c.type === 'first50') {
+      const raw = Math.round((porterRideValue * c.percent) / 100);
+      discount = Math.min(raw, c.maxOff, grossTotal);
+    } else if (c.type === 'percent_total') {
+      discount = Math.min(Math.round((grossTotal * c.percent) / 100), grossTotal);
+    } else if (c.type === 'flat') {
+      discount = Math.min(c.amount, grossTotal);
+    }
+  }
+
+  const total = Math.max(0, grossTotal - discount);
+  // Convenience absorbs discount first; remaining adjusts on ride value
+  const porterPayout = Math.max(0, porterRideValue - Math.max(0, discount - convenienceCharge));
+
+  return {
+    personCost,
+    bagCost,
+    porterRideValue,
+    convenienceCharge,
+    grossTotal,
+    couponApplied: c ? code : null,
+    discount,
+    total,
+    porterPayout
+  };
+}
 
 function getDefaultDB() {
   return {
@@ -83,7 +130,6 @@ function getDefaultDB() {
       }
     ],
     bookings: [],
-    coupons: { 'FIRST50': 20, 'LUGGY20': 20, 'STARTUP': 15 },
     feedbacks: [],
     issues: [],
     joinRequests: []
@@ -100,7 +146,6 @@ function loadDB() {
         otps: parsed.otps || def.otps,
         porters: Array.isArray(parsed.porters) && parsed.porters.length ? parsed.porters : def.porters,
         bookings: parsed.bookings || def.bookings,
-        coupons: parsed.coupons || def.coupons,
         feedbacks: parsed.feedbacks || def.feedbacks,
         issues: parsed.issues || def.issues,
         joinRequests: parsed.joinRequests || def.joinRequests
@@ -136,7 +181,7 @@ function detectCrossPlatform(pickup, drop, direction) {
   const d = String(drop || '').toLowerCase();
   const hasPF = p.includes('platform') || p.includes('pf') || d.includes('platform') || d.includes('pf');
   const involvesPF4 = p.includes('4') || d.includes('4');
-  const isCrossPlatform = direction === 'cross_platform' || (hasPF && p !== d && (p.includes('platform') && d.includes('platform')));
+  const isCrossPlatform = direction === 'cross_platform' || (hasPF && p !== d && p.includes('platform') && d.includes('platform'));
   return { isCrossPlatform, involvesPF4 };
 }
 
@@ -152,9 +197,18 @@ app.get('/api/health', (req, res) => {
 
 app.post('/api/coupon/validate', (req, res) => {
   const code = String(req.body.code || '').trim().toUpperCase();
-  const discount = DB.coupons[code];
-  if (!discount) return res.status(400).json({ ok: false, msg: 'Invalid coupon code' });
-  res.json({ ok: true, off: discount, label: `₹${discount} off applied above base!` });
+  const persons = Math.max(1, parseInt(req.body.persons, 10) || 1);
+  const bags = Math.max(1, parseInt(req.body.bags, 10) || 1);
+  const c = COUPONS[code];
+
+  if (!c) return res.status(400).json({ ok: false, msg: 'Invalid coupon code' });
+  const pricing = calculatePricing(persons, bags, code);
+  res.json({
+    ok: true,
+    code,
+    off: pricing.discount,
+    label: `${c.label} (-₹${pricing.discount})`
+  });
 });
 
 /* 2. AUTH */
@@ -294,7 +348,6 @@ app.post('/api/booking', (req, res) => {
     ? Number(minsBeforeArrival)
     : null;
 
-  // Platform 4 cross-platform rule: must be booked at least 40 mins before train arrival if arrival window is given
   if (isCrossPlatform && involvesPF4 && minsNum !== null && !Number.isNaN(minsNum) && minsNum < 40) {
     return res.status(400).json({
       ok: false,
@@ -302,21 +355,9 @@ app.post('/api/booking', (req, res) => {
     });
   }
 
-  const baseFare = 30;
   const personsNum = Math.max(1, parseInt(persons, 10) || 1);
   const bagsNum = Math.max(1, parseInt(bags, 10) || 1);
-  const personCost = personsNum * 50;
-  const bagCost = bagsNum * 30;
-
-  // Porter protected base (₹30 base + ₹50/person + ₹30/bag) + ₹20 platform/service buffer above base
-  const porterBase = baseFare + personCost + bagCost;
-  const platformBuffer = 20;
-  const grossFare = porterBase + platformBuffer;
-
-  const rawDiscount = DB.coupons[String(couponCode || '').trim().toUpperCase()] || 0;
-  // Discount applies above porter base so porter base stays protected
-  const discount = Math.min(rawDiscount, platformBuffer);
-  const total = Math.max(porterBase, grossFare - discount);
+  const pricing = calculatePricing(personsNum, bagsNum, couponCode);
 
   const activePorters = DB.porters.filter(p => p.active);
   if (!activePorters.length) {
@@ -340,13 +381,15 @@ app.post('/api/booking', (req, res) => {
     seat: String(seat || '').trim(),
     persons: personsNum,
     bags: bagsNum,
-    baseFare,
-    personCost,
-    bagCost,
-    porterBase,
-    platformBuffer,
-    discount,
-    total,
+    personCost: pricing.personCost,
+    bagCost: pricing.bagCost,
+    porterRideValue: pricing.porterRideValue,
+    convenienceCharge: pricing.convenienceCharge,
+    grossTotal: pricing.grossTotal,
+    couponApplied: pricing.couponApplied,
+    discount: pricing.discount,
+    total: pricing.total,
+    porterPayout: pricing.porterPayout,
     status: 'pending',
     assignedPorter: null,
     startOtp: null,
@@ -428,7 +471,8 @@ app.post('/api/booking/end', (req, res) => {
   b.status = 'completed';
   b.endedAt = Date.now();
   const mins = Math.max(1, Math.ceil((b.endedAt - (b.startedAt || b.createdAt)) / 60000));
-  const pBase = b.porterBase || ((b.baseFare || 30) + ((b.persons || 1) * 50) + ((b.bags || 1) * 30));
+  const rideVal = b.porterRideValue || (((b.persons || 1) * 50) + ((b.bags || 1) * 30));
+  const payout = b.porterPayout !== undefined ? b.porterPayout : rideVal;
 
   b.bill = {
     invoiceId: 'INV-' + b.bookingId,
@@ -441,14 +485,15 @@ app.post('/api/booking/end', (req, res) => {
     porterBadge: b.assignedPorter ? b.assignedPorter.badgeId : 'LB-IND',
     evNumber: b.assignedPorter ? b.assignedPorter.evNumber : 'Cart Only',
     durationMins: mins,
-    baseFare: b.baseFare || 30,
     persons: b.persons || 1,
     bags: b.bags || 1,
     personFare: b.personCost || ((b.persons || 1) * 50),
     luggageFare: b.bagCost || ((b.bags || 1) * 30),
-    porterBase: pBase,
-    platformBuffer: b.platformBuffer ?? 20,
+    porterRideValue: rideVal,
+    convenienceCharge: b.convenienceCharge ?? 30,
+    couponApplied: b.couponApplied || null,
     discount: b.discount || 0,
+    porterPayout: payout,
     totalAmount: b.total
   };
 
@@ -456,7 +501,7 @@ app.post('/api/booking/end', (req, res) => {
     const p = DB.porters.find(x => x.id === b.assignedPorter.id);
     if (p) {
       p.trips = (p.trips || 0) + 1;
-      p.earnings = (p.earnings || 0) + pBase;
+      p.earnings = (p.earnings || 0) + payout;
     }
   }
 
