@@ -47,7 +47,7 @@
       background: var(--card); border: 1px solid var(--border);
       border-radius: 16px; padding: 18px; margin-bottom: 16px;
     }
-    .card-title { font-size: 1.05rem; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; }
+    .card-title { font-size: 1.05rem; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 
     label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; margin-top: 12px; font-weight: 600; }
     input, select, textarea {
@@ -60,12 +60,18 @@
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .grid-3 { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; }
 
-    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; background: var(--card-2); padding: 4px; border-radius: 12px; margin-bottom: 12px; }
+    .tabs-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; background: var(--card-2); padding: 4px; border-radius: 12px; margin-bottom: 12px; }
     .tab-btn {
-      background: transparent; color: var(--muted); border: none; padding: 10px 8px;
-      border-radius: 9px; font-weight: 700; font-size: 0.8rem; cursor: pointer;
+      background: transparent; color: var(--muted); border: none; padding: 9px 6px;
+      border-radius: 9px; font-weight: 700; font-size: 0.74rem; cursor: pointer;
     }
     .tab-btn.active { background: var(--yellow); color: #000; }
+
+    .pf4-note {
+      background: rgba(250, 204, 21, 0.1); border: 1px solid rgba(250, 204, 21, 0.35);
+      color: var(--yellow); font-size: 0.78rem; padding: 10px 12px; border-radius: 10px;
+      margin-top: 10px; line-height: 1.4; display: none;
+    }
 
     .input-with-btn { display: flex; gap: 8px; }
     .input-with-btn button {
@@ -75,7 +81,7 @@
     }
 
     #station-map {
-      width: 100%; height: 210px; border-radius: 12px;
+      width: 100%; height: 200px; border-radius: 12px;
       border: 1px solid var(--border); margin-top: 12px; overflow: hidden; z-index: 1;
     }
     .map-meta { display: flex; justify-content: space-between; font-size: 0.76rem; color: var(--muted); margin-top: 6px; }
@@ -95,14 +101,14 @@
     .otp-box { text-align: center; font-size: 1.4rem; font-weight: 800; padding: 12px 0; }
 
     .fare-box { background: #10141D; border: 1px dashed var(--yellow); border-radius: 12px; padding: 14px; margin-top: 14px; }
-    .fare-row { display: flex; justify-content: space-between; font-size: 0.86rem; color: var(--muted); margin-bottom: 6px; }
+    .fare-row { display: flex; justify-content: space-between; font-size: 0.84rem; color: var(--muted); margin-bottom: 6px; }
     .fare-total { display: flex; justify-content: space-between; font-size: 1.12rem; font-weight: 800; color: var(--yellow); border-top: 1px solid var(--border); padding-top: 8px; margin-top: 6px; }
 
     .coupon-row { display: flex; gap: 8px; margin-top: 12px; }
     .coupon-row input { text-transform: uppercase; }
     .coupon-row button { width: auto; margin-top: 0; padding: 0 16px; white-space: nowrap; }
 
-    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; }
     .badge-y { background: rgba(250, 204, 21, 0.15); color: var(--yellow); }
     .badge-g { background: rgba(34, 197, 94, 0.15); color: var(--green); }
 
@@ -149,13 +155,13 @@
   <div class="card" style="width:100%; max-width:400px;">
     <div style="text-align:center; margin-bottom:18px;">
       <div class="brand" style="font-size:1.8rem;">LUGGY <span>BOY</span></div>
-      <p style="color:var(--muted); font-size:0.84rem; margin-top:4px;" data-i18n="tagline">Parking/Gate ↔ Platform Porter Service</p>
+      <p style="color:var(--muted); font-size:0.84rem; margin-top:4px;">Station Porter & Cross-Platform Service</p>
     </div>
 
     <div id="ls1">
-      <label data-i18n="enter_phone">Mobile Number (10 digits)</label>
+      <label>Mobile Number (10 digits)</label>
       <input type="tel" id="ph-in" maxlength="10" placeholder="9876543210" inputmode="numeric" />
-      <button class="btn-full" id="btn-send-otp" onclick="sendOTP()" data-i18n="send_otp">GET OTP →</button>
+      <button class="btn-full" id="btn-send-otp" onclick="sendOTP()">GET OTP →</button>
     </div>
 
     <div id="ls2" style="display:none;">
@@ -168,7 +174,7 @@
         <input class="otp-box" id="o3" maxlength="1" inputmode="numeric" />
         <input class="otp-box" id="o4" maxlength="1" inputmode="numeric" />
       </div>
-      <button class="btn-full" id="btn-verify-otp" onclick="verifyOTP()" data-i18n="verify_enter">VERIFY & ENTER →</button>
+      <button class="btn-full" id="btn-verify-otp" onclick="verifyOTP()">VERIFY & ENTER →</button>
       <button class="btn-full btn-outline" style="margin-top:8px; padding:10px; font-size:0.85rem;" onclick="resetLogin()">← Change Number</button>
     </div>
   </div>
@@ -180,7 +186,6 @@
     <div class="nav-actions">
       <button class="btn-sm btn-install" id="btn-pwa-install" onclick="installPWA()">📲 Install</button>
       <button class="btn-sm" onclick="openCustomerHelp()">🆘 Help</button>
-      <button class="btn-sm" id="btn-lang" onclick="toggleLang()">हिन्दी</button>
       <button class="btn-sm" id="nav-user" onclick="logout()">👤 Logout</button>
     </div>
   </div>
@@ -188,78 +193,86 @@
   <div class="container">
     <div id="view-book" class="card">
       <div class="card-title">
-        <span data-i18n="book_porter">🎒 Station Porter Booking</span>
-        <span class="badge badge-y" data-i18n="no_bargain">₹50/Person • ₹30/Bag</span>
+        <span>🎒 Station Booking</span>
+        <span class="badge badge-y">Base ₹30 • ₹50/Person • ₹30/Bag</span>
       </div>
 
-      <div class="tabs">
-        <button class="tab-btn active" id="dir-to-platform" onclick="setDirection('to_platform')" data-i18n="dir_to_plat">🅿️ Parking / Gate → Platform</button>
-        <button class="tab-btn" id="dir-to-gate" onclick="setDirection('to_gate')" data-i18n="dir_to_gate">🚆 Platform → Parking / Gate</button>
+      <div class="tabs-3">
+        <button class="tab-btn active" id="dir-to-platform" onclick="setDirection('to_platform')">🅿️ Gate → PF</button>
+        <button class="tab-btn" id="dir-to-gate" onclick="setDirection('to_gate')">🚆 PF → Gate</button>
+        <button class="tab-btn" id="dir-cross" onclick="setDirection('cross_platform')">🔀 Cross-PF</button>
       </div>
 
-      <label data-i18n="station_lbl">Station / Bus Stand</label>
+      <label>Station</label>
       <select id="b-station" onchange="focusStation()">
         <option value="Indore Junction (INDB)" data-lat="22.7179" data-lng="75.8686">Indore Junction (INDB)</option>
         <option value="Sarwate Bus Stand, Indore" data-lat="22.7135" data-lng="75.8712">Sarwate Bus Stand, Indore</option>
         <option value="Gwalior Junction (GWL)" data-lat="26.2136" data-lng="78.1795">Gwalior Junction (GWL)</option>
         <option value="Ujjain Junction (UJN)" data-lat="23.1828" data-lng="75.7885">Ujjain Junction (UJN)</option>
-        <option value="Bhopal Junction (BPL)" data-lat="23.2689" data-lng="77.4126">Bhopal Junction (BPL)</option>
       </select>
 
       <div class="grid-3">
         <div>
-          <label data-i18n="train_no">Train No.</label>
+          <label>Train No.</label>
           <input type="text" id="b-train" placeholder="12961" maxlength="10" />
         </div>
         <div>
-          <label data-i18n="coach">Coach</label>
+          <label>Coach</label>
           <input type="text" id="b-coach" placeholder="B2 / S4" maxlength="6" style="text-transform:uppercase;" />
         </div>
         <div>
-          <label data-i18n="seat">Seat No.</label>
+          <label>Seat No.</label>
           <input type="text" id="b-seat" placeholder="32" maxlength="5" />
         </div>
       </div>
 
-      <label data-i18n="pickup">Pickup Point (Station Premises)</label>
+      <label>Pickup Point</label>
       <div class="input-with-btn">
-        <input type="text" id="b-pickup" value="Main Parking / Gate 1" />
+        <input type="text" id="b-pickup" value="Main Parking / Gate 1" oninput="checkPF4Rule()" />
         <button type="button" onclick="useGPSPickup()">📡 GPS</button>
       </div>
 
-      <label data-i18n="drop">Drop Point (Station Premises)</label>
-      <input type="text" id="b-drop" value="Platform 1" />
+      <label>Drop Point</label>
+      <input type="text" id="b-drop" value="Platform 1" oninput="checkPF4Rule()" />
+
+      <div id="pf4-box" class="pf4-note">
+        ⚠️ <strong>Platform 4 Cross-Platform Rule:</strong> Platform 4 (1↔4 / 4↔2,3) ke liye train arrival se kam se kam <strong>40 min pehle</strong> booking zaroori hai, aur porter khud Accept/Skip decide karega.
+        <label style="margin-top:8px; color:var(--yellow);">Minutes Before Train Arrival (Optional)</label>
+        <input type="number" id="b-mins-arr" placeholder="e.g. 45" min="0" max="240" />
+      </div>
 
       <div id="station-map"></div>
       <div class="map-meta">
         <span>Tap map to pin location</span>
-        <span>Flat Rate: <strong style="color:var(--green);">Any Distance Same Rate</strong></span>
+        <span>Flat Station Rate</span>
       </div>
 
       <div class="grid-2">
         <div>
-          <label data-i18n="persons">Persons (₹50 / person)</label>
+          <label>Persons (₹50 / person)</label>
           <input type="number" id="b-persons" value="1" min="1" max="15" oninput="calcFare()" />
         </div>
         <div>
-          <label data-i18n="bags">Bags (₹30 / bag)</label>
+          <label>Bags (₹30 / bag)</label>
           <input type="number" id="b-bags" value="2" min="1" max="20" oninput="calcFare()" />
         </div>
       </div>
 
       <div class="coupon-row">
-        <input type="text" id="b-coupon" placeholder="Coupon (Try FIRST50)" />
+        <input type="text" id="b-coupon" placeholder="Coupon (FIRST50 / LUGGY20)" />
         <button class="btn-full" onclick="applyCoupon()">APPLY</button>
       </div>
 
       <div class="fare-box">
-        <div class="fare-row"><span data-i18n="person_fare">Passenger Charge (₹50/person)</span><span id="f-persons">₹50</span></div>
-        <div class="fare-row"><span data-i18n="bags_fare">Luggage Charge (₹30/bag)</span><span id="f-bags">₹60</span></div>
-        <div class="fare-row" id="f-disc-row" style="display:none; color:var(--green);"><span>Discount</span><span id="f-disc">-₹30</span></div>
-        <div class="fare-total"><span data-i18n="total_fare">Flat Total Fare</span><span id="f-total">₹110</span></div>
+        <div class="fare-row"><span>Base Charge</span><span>₹30</span></div>
+        <div class="fare-row"><span>Passengers (₹50/person)</span><span id="f-persons">₹50</span></div>
+        <div class="fare-row"><span>Luggage (₹30/bag)</span><span id="f-bags">₹60</span></div>
+        <div class="fare-row"><span>Service / Convenience</span><span id="f-extra">₹20</span></div>
+        <div class="fare-row" id="f-disc-row" style="display:none; color:var(--green);"><span>Discount (Above Base)</span><span id="f-disc">-₹20</span></div>
+        <div class="fare-total"><span>Total Payable</span><span id="f-total">₹160</span></div>
       </div>
 
-      <button class="btn-full" id="btn-book" onclick="createBooking()" data-i18n="confirm_book">CONFIRM PORTER BOOKING →</button>
+      <button class="btn-full" id="btn-book" onclick="createBooking()">CONFIRM BOOKING →</button>
     </div>
 
     <div id="view-active" class="card" style="display:none;">
@@ -273,7 +286,7 @@
       <div id="box-waiting" class="otp-card">
         <div style="font-size:0.9rem; font-weight:800; color:var(--yellow);">⏳ Request Sent to Active Porters</div>
         <div style="font-size:0.78rem; color:var(--muted); margin-top:6px;">
-          Open <strong>porter.html</strong> and tap <strong>Accept Duty</strong> to assign a porter.
+          Porter will see trip type, train & payout and choose to Accept.
         </div>
       </div>
 
@@ -335,7 +348,7 @@
         </button>
 
         <div class="rating-box">
-          <div style="font-weight:800; font-size:0.88rem; color:var(--yellow); margin-bottom:6px;">Rate Your Porter & Report Any Issue</div>
+          <div style="font-weight:800; font-size:0.88rem; color:var(--yellow); margin-bottom:6px;">Rate Porter & Any Issue With</div>
           <label style="margin-top:6px;">Rating (1–5)</label>
           <select id="c-rate-val">
             <option value="5">⭐⭐⭐⭐⭐ (5 - Excellent)</option>
@@ -376,7 +389,6 @@
   const SUPPORT_WA = "916267293870";
   const API_BASE = "/api";
 
-  let currentLang = "en";
   let directionMode = "to_platform";
   let appliedCoupon = "";
   let couponOff = 0;
@@ -390,62 +402,6 @@
   let routePolyline = null;
   let pickupCoords = { lat: 22.7179, lng: 75.8686 };
   let dropCoords = { lat: 22.7195, lng: 75.8705 };
-
-  const I18N = {
-    en: {
-      tagline: "Parking/Gate ↔ Platform Porter Service",
-      enter_phone: "Mobile Number (10 digits)",
-      send_otp: "GET OTP →",
-      verify_enter: "VERIFY & ENTER →",
-      book_porter: "🎒 Station Porter Booking",
-      no_bargain: "₹50/Person • ₹30/Bag",
-      dir_to_plat: "🅿️ Parking / Gate → Platform",
-      dir_to_gate: "🚆 Platform → Parking / Gate",
-      station_lbl: "Station / Bus Stand",
-      train_no: "Train No.",
-      coach: "Coach",
-      seat: "Seat No.",
-      pickup: "Pickup Point (Station Premises)",
-      drop: "Drop Point (Station Premises)",
-      persons: "Persons (₹50 / person)",
-      bags: "Bags (₹30 / bag)",
-      person_fare: "Passenger Charge (₹50/person)",
-      bags_fare: "Luggage Charge (₹30/bag)",
-      total_fare: "Flat Total Fare",
-      confirm_book: "CONFIRM PORTER BOOKING →"
-    },
-    hi: {
-      tagline: "पार्किंग/गेट ↔ प्लेटफॉर्म कुली सेवा",
-      enter_phone: "मोबाइल नंबर (10 अंक)",
-      send_otp: "OTP प्राप्त करें →",
-      verify_enter: "वेरीफाई करें →",
-      book_porter: "🎒 स्टेशन कुली बुकिंग",
-      no_bargain: "₹50/व्यक्ति • ₹30/बैग",
-      dir_to_plat: "🅿️ पार्किंग / गेट → प्लेटफॉर्म",
-      dir_to_gate: "🚆 प्लेटफॉर्म → पार्किंग / गेट",
-      station_lbl: "स्टेशन / बस स्टैंड",
-      train_no: "ट्रेन नंबर",
-      coach: "कोच",
-      seat: "सीट नंबर",
-      pickup: "पिकअप पॉइंट (स्टेशन परिसर)",
-      drop: "ड्रॉप पॉइंट (स्टेशन परिसर)",
-      persons: "यात्री संख्या (₹50 / व्यक्ति)",
-      bags: "बैग (₹30 / बैग)",
-      person_fare: "यात्री चार्ज (₹50/व्यक्ति)",
-      bags_fare: "बैग चार्ज (₹30/बैग)",
-      total_fare: "कुल फिक्स किराया",
-      confirm_book: "कुली बुक करें →"
-    }
-  };
-
-  function toggleLang() {
-    currentLang = currentLang === "en" ? "hi" : "en";
-    document.getElementById("btn-lang").textContent = currentLang === "en" ? "हिन्दी" : "EN";
-    document.querySelectorAll("[data-i18n]").forEach(el => {
-      const k = el.getAttribute("data-i18n");
-      if (I18N[currentLang][k]) el.textContent = I18N[currentLang][k];
-    });
-  }
 
   function toast(msg) {
     const t = document.getElementById("toast");
@@ -507,7 +463,7 @@
       ["1", "2", "3", "4"].forEach((d, i) => { document.getElementById(otpIds[i]).value = d; });
     }
 
-    btn.disabled = false; btn.textContent = I18N[currentLang].send_otp;
+    btn.disabled = false; btn.textContent = "GET OTP →";
     document.getElementById("otp-phone-lbl").textContent = "+91 " + phone;
     document.getElementById("ls1").style.display = "none";
     document.getElementById("ls2").style.display = "block";
@@ -531,7 +487,7 @@
       else toast("Enter OTP 1234 in offline mode");
     }
 
-    btn.disabled = false; btn.textContent = I18N[currentLang].verify_enter;
+    btn.disabled = false; btn.textContent = "VERIFY & ENTER →";
 
     if (ok) {
       localStorage.setItem("lb_user", JSON.stringify({ phone }));
@@ -555,23 +511,26 @@
     directionMode = mode;
     document.getElementById("dir-to-platform").classList.toggle("active", mode === "to_platform");
     document.getElementById("dir-to-gate").classList.toggle("active", mode === "to_gate");
+    document.getElementById("dir-cross").classList.toggle("active", mode === "cross_platform");
 
     if (mode === "to_platform") {
       document.getElementById("b-pickup").value = "Main Parking / Gate 1";
       document.getElementById("b-drop").value = "Platform 1";
-    } else {
+    } else if (mode === "to_gate") {
       document.getElementById("b-pickup").value = "Platform 1";
       document.getElementById("b-drop").value = "Main Parking / Gate 1";
+    } else {
+      document.getElementById("b-pickup").value = "Platform 1";
+      document.getElementById("b-drop").value = "Platform 4";
     }
+    checkPF4Rule();
   }
 
-  function updateMapOverlay() {
-    if (!leafMap) return;
-    if (pickupMarker) pickupMarker.setLatLng([pickupCoords.lat, pickupCoords.lng]);
-    if (dropMarker) dropMarker.setLatLng([dropCoords.lat, dropCoords.lng]);
-    if (routePolyline) {
-      routePolyline.setLatLngs([[pickupCoords.lat, pickupCoords.lng], [dropCoords.lat, dropCoords.lng]]);
-    }
+  function checkPF4Rule() {
+    const p = document.getElementById("b-pickup").value.toLowerCase();
+    const d = document.getElementById("b-drop").value.toLowerCase();
+    const involvesPF4 = p.includes("4") || d.includes("4");
+    document.getElementById("pf4-box").style.display = (directionMode === "cross_platform" && involvesPF4) ? "block" : "none";
   }
 
   function initStationMap() {
@@ -595,9 +554,9 @@
 
     leafMap.on("click", (e) => {
       dropCoords = { lat: e.latlng.lat, lng: e.latlng.lng };
-      document.getElementById("b-drop").value = `Pinned Point (${e.latlng.lat.toFixed(4)}, ${e.latlng.lng.toFixed(4)})`;
-      updateMapOverlay();
-      toast("Location pinned (Same flat rate applies)");
+      dropMarker.setLatLng([dropCoords.lat, dropCoords.lng]);
+      routePolyline.setLatLngs([[pickupCoords.lat, pickupCoords.lng], [dropCoords.lat, dropCoords.lng]]);
+      toast("Location pinned");
     });
   }
 
@@ -609,8 +568,12 @@
     if (!isNaN(lat) && !isNaN(lng)) {
       pickupCoords = { lat, lng };
       dropCoords = { lat: lat + 0.0016, lng: lng + 0.0018 };
-      if (leafMap) leafMap.setView([lat, lng], 16);
-      updateMapOverlay();
+      if (leafMap) {
+        leafMap.setView([lat, lng], 16);
+        pickupMarker.setLatLng([pickupCoords.lat, pickupCoords.lng]);
+        dropMarker.setLatLng([dropCoords.lat, dropCoords.lng]);
+        routePolyline.setLatLngs([[pickupCoords.lat, pickupCoords.lng], [dropCoords.lat, dropCoords.lng]]);
+      }
     }
   }
 
@@ -620,30 +583,36 @@
       (pos) => {
         pickupCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         document.getElementById("b-pickup").value = `GPS Pickup (${pickupCoords.lat.toFixed(4)}, ${pickupCoords.lng.toFixed(4)})`;
-        if (leafMap) leafMap.setView([pickupCoords.lat, pickupCoords.lng], 16);
-        updateMapOverlay();
+        if (leafMap) {
+          leafMap.setView([pickupCoords.lat, pickupCoords.lng], 16);
+          pickupMarker.setLatLng([pickupCoords.lat, pickupCoords.lng]);
+          routePolyline.setLatLngs([[pickupCoords.lat, pickupCoords.lng], [dropCoords.lat, dropCoords.lng]]);
+        }
         toast("GPS pickup pinned");
       },
       () => toast("Could not fetch GPS location")
     );
   }
 
-  /* FLAT RATE: ₹50 per person + ₹30 per bag */
   function getFareDetails() {
+    const baseFare = 30;
     const persons = Math.max(1, parseInt(document.getElementById("b-persons").value, 10) || 1);
     const bags = Math.max(1, parseInt(document.getElementById("b-bags").value, 10) || 1);
     const personCost = persons * 50;
     const bagsCost = bags * 30;
-    const subtotal = personCost + bagsCost;
-    const discount = appliedCoupon ? Math.min(couponOff, subtotal) : 0;
-    const total = Math.max(30, subtotal - discount);
-    return { persons, bags, personCost, bagsCost, subtotal, discount, total };
+    const porterBase = baseFare + personCost + bagsCost;
+    const platformBuffer = 20;
+    const rawDiscount = appliedCoupon ? couponOff : 0;
+    const discount = Math.min(rawDiscount, platformBuffer);
+    const total = Math.max(porterBase, porterBase + platformBuffer - discount);
+    return { baseFare, persons, bags, personCost, bagsCost, porterBase, platformBuffer, discount, total };
   }
 
   function calcFare() {
     const f = getFareDetails();
     document.getElementById("f-persons").textContent = "₹" + f.personCost;
     document.getElementById("f-bags").textContent = "₹" + f.bagsCost;
+    document.getElementById("f-extra").textContent = "₹" + f.platformBuffer;
     document.getElementById("f-disc-row").style.display = f.discount > 0 ? "flex" : "none";
     document.getElementById("f-disc").textContent = "-₹" + f.discount;
     document.getElementById("f-total").textContent = "₹" + f.total;
@@ -656,16 +625,16 @@
       const r = await api("/coupon/validate", { method: "POST", body: JSON.stringify({ code }) });
       if (r.ok) {
         appliedCoupon = code;
-        couponOff = r.off || 30;
+        couponOff = r.off || 20;
         toast(r.label || "Coupon applied");
       } else {
         appliedCoupon = ""; couponOff = 0;
         toast(r.msg || "Invalid coupon");
       }
     } catch {
-      if (code === "FIRST50") {
-        appliedCoupon = "FIRST50"; couponOff = 30;
-        toast("₹30 off applied (FIRST50)");
+      if (code === "FIRST50" || code === "LUGGY20") {
+        appliedCoupon = code; couponOff = 20;
+        toast("₹20 off applied above base");
       } else {
         appliedCoupon = ""; couponOff = 0;
         toast("Invalid coupon");
@@ -682,8 +651,11 @@
     activeBooking = b;
     document.getElementById("act-id").textContent = b.bookingId;
 
-    const dirLabel = b.direction === "to_gate" ? "Platform → Gate/Parking" : "Gate/Parking → Platform";
-    let routeHtml = `<strong>${b.station}</strong> (${dirLabel})<br>${b.pickup} → ${b.drop} • ${b.persons || 1} Person(s), ${b.bags} Bag(s) • <strong>₹${b.total}</strong>`;
+    const typeLabel = b.isCrossPlatform || b.direction === "cross_platform"
+      ? "Cross-Platform"
+      : (b.direction === "to_gate" ? "Platform → Gate/Parking" : "Gate/Parking → Platform");
+
+    let routeHtml = `<strong>${b.station}</strong> • <strong>${typeLabel}</strong><br>${b.pickup} → ${b.drop} • ${b.persons || 1} Person(s), ${b.bags} Bag(s) • <strong>₹${b.total}</strong>`;
     if (b.trainNo || b.coach || b.seat) {
       routeHtml += `<br>Train: <strong>${b.trainNo || "-"}</strong> | Coach: <strong>${b.coach || "-"}</strong> | Seat: <strong>${b.seat || "-"}</strong>`;
     }
@@ -705,15 +677,13 @@
     if (b.assignedPorter) {
       document.getElementById("box-porter-info").style.display = "block";
       document.getElementById("p-name").textContent = b.assignedPorter.name;
+      document.getElementById("p-avatar").textContent = b.assignedPorter.name.slice(0, 2).toUpperCase();
       document.getElementById("p-meta").textContent = `Badge #${b.assignedPorter.badgeId || "LB-IND"} • ⭐ ${b.assignedPorter.rating || "4.9"} • Verified`;
       document.getElementById("p-ev").textContent = `EV / Cart No.: ${b.assignedPorter.evNumber || "Cart Only"}`;
       document.getElementById("p-call").href = "tel:+" + b.assignedPorter.phone;
 
-      const avBox = document.getElementById("p-avatar");
       if (b.assignedPorter.photo) {
-        avBox.innerHTML = `<img src="${b.assignedPorter.photo}" alt="Porter" />`;
-      } else {
-        avBox.textContent = (b.assignedPorter.name || "LB").slice(0, 2).toUpperCase();
+        document.getElementById("p-avatar").innerHTML = `<img src="${b.assignedPorter.photo}" alt="Porter" />`;
       }
 
       document.getElementById("disp-start-otp").textContent = b.startOtp || "----";
@@ -746,11 +716,13 @@
     const bCount = b.bags || 1;
     const bill = b.bill || {
       invoiceId: "INV-" + b.bookingId,
+      baseFare: 30,
       persons: pCount,
       bags: bCount,
       personFare: pCount * 50,
       luggageFare: bCount * 30,
-      discount: 0,
+      platformBuffer: b.platformBuffer ?? 20,
+      discount: b.discount || 0,
       durationMins: 1,
       evNumber: (b.assignedPorter && b.assignedPorter.evNumber) || "Cart Only",
       totalAmount: b.total
@@ -761,12 +733,14 @@
       <div class="bill-line"><span>Route</span><span>${b.pickup} → ${b.drop}</span></div>
       <div class="bill-line"><span>Porter</span><span>${b.assignedPorter ? b.assignedPorter.name : "Verified Porter"}</span></div>
       <div class="bill-line"><span>EV / Cart No.</span><span>${bill.evNumber || "Cart Only"}</span></div>
+      <div class="bill-line"><span>Base Fare</span><span>₹${bill.baseFare}</span></div>
       <div class="bill-line"><span>Passengers (${bill.persons} × ₹50)</span><span>₹${bill.personFare}</span></div>
       <div class="bill-line"><span>Luggage (${bill.bags} × ₹30)</span><span>₹${bill.luggageFare}</span></div>
+      <div class="bill-line"><span>Service / Convenience</span><span>₹${bill.platformBuffer}</span></div>
       <div class="bill-line"><span>Duration</span><span>${bill.durationMins} min</span></div>
     `;
     if (bill.discount > 0) {
-      lines += `<div class="bill-line" style="color:var(--green);"><span>Coupon Discount</span><span>-₹${bill.discount}</span></div>`;
+      lines += `<div class="bill-line" style="color:var(--green);"><span>Discount (Above Base)</span><span>-₹${bill.discount}</span></div>`;
     }
     document.getElementById("bill-lines").innerHTML = lines;
 
@@ -799,6 +773,7 @@
     const trainNo = document.getElementById("b-train").value.trim();
     const coach = document.getElementById("b-coach").value.trim().toUpperCase();
     const seat = document.getElementById("b-seat").value.trim();
+    const minsBeforeArrival = document.getElementById("b-mins-arr").value;
     const fare = getFareDetails();
 
     const btn = document.getElementById("btn-book");
@@ -817,11 +792,17 @@
           persons: fare.persons,
           bags: fare.bags,
           couponCode: appliedCoupon || null,
-          trainNo, coach, seat
+          trainNo, coach, seat,
+          minsBeforeArrival: minsBeforeArrival !== "" ? Number(minsBeforeArrival) : null
         })
       });
-      if (r.ok && r.booking) created = r.booking;
-      else toast(r.msg || "Could not create booking");
+      if (r.ok && r.booking) {
+        created = r.booking;
+      } else {
+        toast(r.msg || "Could not create booking");
+        btn.disabled = false;
+        return;
+      }
     } catch {}
 
     if (!created) {
@@ -829,6 +810,7 @@
         bookingId: "LB" + Math.floor(10000 + Math.random() * 90000),
         customerPhone: userObj.phone,
         direction: directionMode,
+        isCrossPlatform: directionMode === "cross_platform",
         station, pickup, drop, trainNo, coach, seat,
         persons: fare.persons,
         bags: fare.bags,
@@ -853,7 +835,7 @@
 
     if (statusPoll) clearInterval(statusPoll);
     statusPoll = setInterval(pollBookingStatus, 3000);
-    toast("Booking created");
+    toast("Booking sent to porters");
   }
 
   async function verifyStartOTP() {
@@ -928,7 +910,7 @@
     if (!activeBooking || !activeBooking.assignedPorter) return;
     const b = activeBooking;
     const p = b.assignedPorter;
-    const msg = `Luggy Boy — Porter Safety Details\n\nBooking: ${b.bookingId}\nStation: ${b.station}\nRoute: ${b.pickup} -> ${b.drop}\nPorter: ${p.name} (${p.badgeId})\nEV / Cart No.: ${p.evNumber || "Cart Only"}\nPhone: +${p.phone}\nFlat Fare: Rs ${b.total}`;
+    const msg = `Luggy Boy — Porter Safety Details\n\nBooking: ${b.bookingId}\nStation: ${b.station}\nRoute: ${b.pickup} -> ${b.drop}\nPorter: ${p.name} (${p.badgeId})\nEV / Cart No.: ${p.evNumber || "Cart Only"}\nPhone: +${p.phone}\nAmount: Rs ${b.total}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank");
   }
 
@@ -973,6 +955,7 @@
 
   (function init() {
     calcFare();
+    checkPF4Rule();
     const saved = localStorage.getItem("lb_user");
     if (saved) {
       try {
