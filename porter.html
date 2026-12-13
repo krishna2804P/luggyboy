@@ -92,8 +92,13 @@
       background: var(--bk3); border: 1px solid rgba(250, 204, 21, 0.35);
       border-radius: 12px; padding: 12px; margin-bottom: 10px;
     }
-    .req-head { display: flex; justify-content: space-between; font-weight: 800; font-size: 0.92rem; margin-bottom: 6px; }
-    .req-fare { color: var(--y); font-family: 'Syne', sans-serif; font-size: 1.05rem; }
+    .req-head { display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 0.9rem; margin-bottom: 6px; }
+    .req-fare { color: var(--y); font-family: 'Syne', sans-serif; font-size: 1.1rem; }
+    .tag-cp {
+      display: inline-block; background: rgba(250, 204, 21, 0.18); color: var(--y);
+      border: 1px solid rgba(250, 204, 21, 0.4); padding: 2px 8px; border-radius: 999px;
+      font-size: 0.7rem; font-weight: 800; margin-bottom: 6px;
+    }
     .req-detail { font-size: 0.82rem; color: var(--muted); line-height: 1.45; margin-bottom: 10px; }
     .req-actions { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; }
     .req-actions button { margin-top: 0; padding: 10px; font-size: 0.8rem; }
@@ -206,7 +211,7 @@
     <div class="stats-grid">
       <div class="stat-box">
         <div class="stat-val" id="stat-earnings">₹0</div>
-        <div class="stat-lbl">Total Earnings</div>
+        <div class="stat-lbl">Base Earnings</div>
       </div>
       <div class="stat-box">
         <div class="stat-val" id="stat-trips">0</div>
@@ -230,7 +235,7 @@
     </div>
 
     <div id="post-trip-card" class="card" style="display:none; border-color:var(--green);">
-      <div class="sec-title">Trip Completed — Rate Customer & Report Issue</div>
+      <div class="sec-title">Trip Completed — Rate Customer & Any Issue With</div>
       <div style="font-size:0.82rem; color:var(--muted); margin-bottom:8px;">Booking: <strong id="rate-bid" style="color:#fff;"></strong></div>
 
       <label>Customer Rating (1–5)</label>
@@ -417,7 +422,7 @@
     box.innerHTML = trips.map(t => `
       <div class="trip-item">
         <span><strong style="color:#fff;">${t.bookingId}</strong> • ${t.pickup} → ${t.drop}</span>
-        <span style="color:var(--green); font-weight:800;">₹${t.total}</span>
+        <span style="color:var(--green); font-weight:800;">₹${t.porterBase || t.total}</span>
       </div>
     `).join("");
   }
@@ -435,6 +440,7 @@
       const trainLine = (booking.trainNo || booking.coach || booking.seat)
         ? `<div class="row-info"><span>Train / Coach / Seat</span>Train ${booking.trainNo || "-"} • Coach ${booking.coach || "-"} • Seat ${booking.seat || "-"}</div>`
         : "";
+      const payoutVal = booking.porterBase || booking.total;
 
       if (booking.status === "confirmed") {
         box.innerHTML = `
@@ -446,7 +452,7 @@
           <div class="row-info"><span>Customer Pickup Location</span><strong>${booking.pickup}</strong> (${booking.station})</div>
           <div class="locked-box">🔒 Drop Location unlocks after Start OTP verification</div>
           ${trainLine}
-          <div class="row-info"><span>Flat Fare & Load</span>₹${booking.total} • ${booking.persons || 1} Person(s), ${booking.bags} Bag(s)</div>
+          <div class="row-info"><span>Base Payout & Load</span>₹${payoutVal} • ${booking.persons || 1} Person(s), ${booking.bags} Bag(s)</div>
           <a class="call-link" href="tel:+91${booking.customerPhone}">📞 Call Customer (+91 ${booking.customerPhone})</a>
           <input type="tel" id="in-start-otp" maxlength="4" placeholder="Enter 4-Digit Start OTP" style="text-align:center; font-size:1.3rem; letter-spacing:4px;" />
           <button class="btn green" onclick="startTrip()">Verify Start OTP & Unlock Drop ✅</button>
@@ -488,16 +494,24 @@
     }
 
     box.innerHTML = `<div class="sec-title">Incoming Requests (${visibleReqs.length})</div>` + visibleReqs.map(req => {
-      const dirTxt = req.direction === "to_gate" ? "Platform → Gate/Parking" : "Gate/Parking → Platform";
+      const payoutVal = req.porterBase || req.total;
+      const isCP = !!req.isCrossPlatform || req.direction === "cross_platform";
+      const cpBadge = isCP
+        ? `<div class="tag-cp">🔀 CROSS-PLATFORM${req.involvesPF4 ? " (PF-4)" : ""} • PORTER DECIDES</div>`
+        : `<div class="tag-cp" style="background:rgba(34,197,94,0.12); color:var(--green); border-color:rgba(34,197,94,0.35);">🚉 STATION TRIP</div>`;
+      const trainText = req.trainNo
+        ? `<br>🚆 Train: <strong>${req.trainNo}</strong>${req.coach ? " • Coach " + req.coach : ""}`
+        : "";
+
       return `
         <div class="req-card">
           <div class="req-head">
             <span>#${req.bookingId} • ${req.station}</span>
-            <span class="req-fare">₹${req.total}</span>
+            <span class="req-fare">₹${payoutVal}</span>
           </div>
+          ${cpBadge}
           <div class="req-detail">
-            Flat Payout: <strong>₹${req.total}</strong> • ${dirTxt}<br>
-            👤 ${req.persons || 1} Person(s) • 🧳 ${req.bags} Bag(s)
+            Base Payout: <strong>₹${payoutVal}</strong> • 👤 ${req.persons || 1} Person(s) • 🧳 ${req.bags} Bag(s)${trainText}
           </div>
           <div class="req-actions">
             <button class="btn green" onclick="acceptRequest('${req.bookingId}')">✅ Accept Duty</button>
